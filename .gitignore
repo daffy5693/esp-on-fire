@@ -1,0 +1,7 @@
+# Network name, passphrase and address: never commit
+network*.txt
+*.log
+__pycache__/
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old

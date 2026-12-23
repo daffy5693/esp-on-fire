@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 404" width="1120" height="404" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">ESP on Fire architecture</title><desc id="d">The controller exchanges Ozmo packets with the ESP32-C6 over 2.4 GHz Wi-Fi. The ESP32-C6 passes them to the Windows PC over USB serial. There esp_on_fire.py decodes the input, ViGEmBus presents an Xbox 360 pad, and games use it.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e85400"/></marker></defs>
+<rect x="12" y="72" width="226" height="260" rx="14" fill="#ffffff" stroke="#c9cfdd" stroke-width="1.5"/>
+<g transform="translate(70,98)"><path d="M28 6C16 6 10 14 6 30C1 48-4 66 3 74C12 84 23 74 33 61Q36 57 41 57H69Q74 57 77 61C87 74 98 84 107 74C114 66 109 48 104 30C100 14 94 6 82 6C74 6 70 11 55 11C40 11 36 6 28 6Z" fill="#0a1437"/><path d="M26 22h7v8h8v7h-8v8h-7v-8h-8v-7h8z" fill="#fdf3dc"/><g fill="#fdf3dc"><circle cx="81" cy="23" r="4.6"/><circle cx="81" cy="43" r="4.6"/><circle cx="71" cy="33" r="4.6"/><circle cx="91" cy="33" r="4.6"/></g></g>
+<text x="125" y="218" font-size="21" font-weight="700" fill="#0a1437" text-anchor="middle">Controller</text>
+<text x="125" y="244" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">Amazon Fire TV</text>
+<text x="125" y="265" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">Game Controller, 2nd gen</text>
+<rect x="66.0" y="286" width="118" height="28" rx="14" fill="#fff1e6"/>
+<text x="125" y="305" font-size="14.5" font-weight="600" fill="#a83c00" text-anchor="middle">Wi-Fi client</text>
+<rect x="396" y="72" width="226" height="260" rx="14" fill="#ffffff" stroke="#c9cfdd" stroke-width="1.5"/>
+<g transform="translate(471,96)"><rect width="76" height="88" rx="9" fill="#0a1437"/><path d="M14 23V11H26V21H38V11H50V21H62V11" fill="none" stroke="#e85400" stroke-width="4.5"/><rect x="13" y="32" width="50" height="46" rx="5" fill="#fdf3dc"/><path d="M26 52a17 17 0 0 1 24 0M31 59a10 10 0 0 1 14 0" fill="none" stroke="#e85400" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="67" r="3.6" fill="#e85400"/></g>
+<text x="509" y="218" font-size="21" font-weight="700" fill="#0a1437" text-anchor="middle">ESP32-C6</text>
+<text x="509" y="244" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">provides the network,</text>
+<text x="509" y="265" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">forwards packets</text>
+<rect x="447.0" y="286" width="124" height="28" rx="14" fill="#fff1e6"/>
+<text x="509" y="305" font-size="14.5" font-weight="600" fill="#a83c00" text-anchor="middle">Access point</text>
+<line x1="252" y1="202" x2="382" y2="202" stroke="#e85400" stroke-width="3" stroke-linecap="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="317" y="166" font-size="18" font-weight="700" fill="#0a1437" text-anchor="middle">Wi-Fi</text>
+<text x="317" y="187" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle">2.4 GHz, WPA2</text>
+<text x="317" y="230" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle">Ozmo protocol</text>
+<text x="317" y="251" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace">0x892E</text>
+<line x1="636" y1="202" x2="766" y2="202" stroke="#e85400" stroke-width="3" stroke-linecap="round" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="701" y="166" font-size="18" font-weight="700" fill="#0a1437" text-anchor="middle">USB</text>
+<text x="701" y="187" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle">serial port</text>
+<text x="701" y="230" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle">framed</text>
+<text x="701" y="251" font-size="15" font-weight="400" fill="#55607a" text-anchor="middle">packets</text>
+<rect x="780" y="12" width="328" height="380" rx="16" fill="#f4f6fb" stroke="#c9cfdd" stroke-width="1.5"/>
+<text x="800" y="44" font-size="21" font-weight="700" fill="#0a1437" text-anchor="start">Windows PC</text>
+<rect x="800" y="62" width="288" height="82" rx="12" fill="#ffffff" stroke="#c9cfdd" stroke-width="1.5"/>
+<text x="944" y="98" font-size="18" font-weight="700" fill="#0a1437" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace">esp_on_fire.py</text>
+<text x="944" y="123" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">protocol, setup, input decoding</text>
+<rect x="800" y="172" width="288" height="82" rx="12" fill="#ffffff" stroke="#c9cfdd" stroke-width="1.5"/>
+<text x="944" y="208" font-size="18" font-weight="700" fill="#0a1437" text-anchor="middle">vgamepad + ViGEmBus</text>
+<text x="944" y="233" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">virtual Xbox 360 pad</text>
+<rect x="800" y="282" width="288" height="82" rx="12" fill="#ffffff" stroke="#c9cfdd" stroke-width="1.5"/>
+<text x="944" y="318" font-size="18" font-weight="700" fill="#0a1437" text-anchor="middle">Luna, Steam, games</text>
+<text x="944" y="343" font-size="16" font-weight="400" fill="#55607a" text-anchor="middle">use it like a regular Xbox pad</text>
+<line x1="944" y1="148" x2="944" y2="164" stroke="#e85400" stroke-width="3" stroke-linecap="round" marker-end="url(#a)"/>
+<line x1="944" y1="258" x2="944" y2="274" stroke="#e85400" stroke-width="3" stroke-linecap="round" marker-end="url(#a)"/>
+</svg>
