@@ -1,14 +1,14 @@
 THIRD-PARTY NOTICES for bin/esp_on_fire.bin
 
 The firmware image is built from firmware/ (MIT, see firmware/LICENSE) with
-ESP-IDF v5.5.1 and contains compiled third-party code. This file reproduces the
+ESP-IDF v5.5.7 and contains compiled third-party code. This file reproduces the
 license texts of these components. Source code:
 
-  ESP-IDF           https://github.com/espressif/esp-idf/tree/v5.5.1
-  GCC and Newlib    https://github.com/espressif/crosstool-NG/releases/tag/esp-14.2.0_20241119
+  ESP-IDF           https://github.com/espressif/esp-idf/tree/v5.5.7
+  GCC and Newlib    https://github.com/espressif/crosstool-NG/releases/tag/esp-14.4.0_20261030
 
 The Wi-Fi, PHY and coexistence libraries are supplied by Espressif as compiled
-libraries. More details: https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32c6/COPYRIGHT.html
+libraries. More details: https://docs.espressif.com/projects/esp-idf/en/v5.5.7/esp32c6/COPYRIGHT.html
 
 
 ==============================================================================

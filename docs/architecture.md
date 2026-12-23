@@ -33,8 +33,10 @@ address on every start, so the `.bin` is the same for everyone.
 
 ## Session flow
 
-1. `esp_on_fire.py` looks for serial ports with the USB ID `303A:1001` and asks for
-   the firmware status (`P`). It refuses firmware of another version.
+1. `esp_on_fire.py` looks for a serial port with the USB ID `303A:1001` and asks for
+   the firmware status (`P`). It refuses firmware with another interface version. If there
+   are several such ports, it uses none of them until you choose one with `--port`, because
+   the credentials should not go to unknown devices.
 2. If the network is off, the PC sends the network data (`C`). The ESP32-C6
    switches the antenna, sets its address and starts the network.
 3. Home wakes the controller. It finds its network and joins. The LED on the
@@ -94,13 +96,16 @@ Other ESP32-C6 boards should work, but have not been tested. Keep in mind:
 | Case | Reaction |
 |---|---|
 | program ends normally | it sends `S`, the network goes down at once |
-| program crashes | the network goes down after 15 s without a ping |
+| virtual pad fails | the program reports it, switches the network off and ends |
+| program crashes | the network goes down after about 15 s without a valid frame |
 | board is unplugged or restarts | the program searches every 3 s and configures it again |
 | controller is silent for 4 s | all buttons are released, the program waits for Home |
-| damaged frame on USB | the checksum rejects it, the Ozmo protocol repeats it |
+| damaged frame on USB | the checksum rejects it; the Ozmo protocol repeats unacknowledged packets |
+| PC does not read fast enough | the board drops received packets instead of holding up Wi-Fi |
 
 ## Security
 
 The network uses WPA2-PSK (AES) and leads nowhere: the board hands out no IP
-addresses and forwards Ozmo packets only. WPS is open only after `--pair`. During
-that time another device in range could in principle pair as well.
+addresses and forwards Ozmo packets only, in both directions. WPS is open only after
+`--pair`, once per start and for at most 2 minutes. During that time another device in range
+could in principle pair as well. See [SECURITY.md](../SECURITY.md) for the known limits.

@@ -16,7 +16,8 @@ effect, data moves at USB speed.
 | 2 | checksum of type, length and payload |
 
 The checksum is Fletcher-16 (modulo 255, starting at 0): first sum `a`, then sum
-`b`. The receiver skips anything before a frame, such as boot messages.
+`b`. It detects transmission errors, not manipulation, and cannot tell `00` from `FF`.
+The receiver skips anything before a frame, such as boot messages.
 
 Example, a `P` frame without payload: `A5 5A 50 00 00 50 F0`
 
@@ -27,7 +28,7 @@ Example, a `P` frame without payload: `A5 5A 50 00 00 50 F0`
 | `P` | ping, ask for the status | empty |
 | `C` | start the network | see below |
 | `W` | open pairing (WPS), only while the network is up | empty |
-| `T` | transmit an Ethernet frame | complete frame starting with the destination address |
+| `T` | transmit an Ethernet frame | complete frame starting with the destination address, Ethertype `0x892E` only |
 | `S` | stop the network | empty |
 
 Payload of `C`:
@@ -35,7 +36,7 @@ Payload of `C`:
 | Length | Field |
 |---|---|
 | 1 | antenna: 1 = external, 0 = built-in |
-| 1 | Wi-Fi channel |
+| 1 | Wi-Fi channel, 1 to 11 |
 | 6 | address of the access point |
 | 1 + n | length and network name (1 to 32 characters) |
 | 1 + m | length and passphrase (8 to 63 characters) |
@@ -55,5 +56,5 @@ project. It only changes when the frames change and the firmware has to be flash
 
 - The PC sends `P` every 3 seconds, every 0.5 seconds while connecting.
 - If it hears nothing for 10 seconds, the connection counts as lost.
-- If the ESP32-C6 hears nothing for 15 seconds, it switches the network off.
+- If the ESP32-C6 receives no valid frame for about 15 seconds, it switches the network off.
 - If the status is "off", the PC sends the network data again.

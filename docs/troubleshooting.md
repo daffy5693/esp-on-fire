@@ -14,11 +14,12 @@ py esp_on_fire.py --test
 |---|---|
 | esptool does not find the board | Hold BOOT, plug in USB, release, try again. Try another cable, many have no data lines. |
 | `No usable ESP32-C6` | Check cable and port. If necessary, specify the port shown in the Device Manager: `--port COMx`. |
+| `Found several ESP32 boards` | Choose the right one with `--port COMx`. |
 | `no answer. Is the ESP on Fire firmware flashed?` | The firmware is missing, or the port belongs to another ESP board. Unplug the board once after flashing. |
 | `unsupported firmware` | The firmware and `esp_on_fire.py` are from different versions. Flash `bin/esp_on_fire.bin` again. |
 | `Access is denied` or `PermissionError` | Another program uses the port, such as a serial monitor or a second instance. |
 | `pyserial is missing`, `vgamepad is missing` | `py -m pip install -r requirements.txt` |
-| `Could not create the virtual pad` | Install ViGEmBus and restart Windows. |
+| `Could not create the virtual pad`, `The virtual pad stopped working` | Install ViGEmBus 1.22.0 and restart Windows. |
 
 ## Controller
 
@@ -39,6 +40,7 @@ The four LEDs on the controller:
 | `Pairing timed out` | Run the command again and hold Home for about 10 seconds, close to the board. |
 | `two devices tried to pair at the same time` | Another device nearby is using WPS. Wait a moment and try again. |
 | it connects only sometimes | Two receivers may be using the same `network.txt`. Switch one off. |
+| `Setup finished, but not everything worked` | The controller did not answer some requests. If input arrives anyway, ignore it. Otherwise press Home again or restart the program. |
 | `Controller is asleep or disconnected` | Normal after a longer break. Press Home briefly. |
 
 ## Radio
@@ -79,7 +81,8 @@ the inputs again and skip the Home button.
 
 ## Reporting a problem
 
-`esp_on_fire.log` is overwritten on every start, so copy it first. It contains
+`esp_on_fire.log` is overwritten on every start, so copy it first. Packet contents are
+recorded for the first few minutes only, messages throughout. It contains
 packets and hardware addresses, but not the Wi-Fi passphrase. Remove the addresses
 before posting it, and never post `network.txt`. The first line of the log shows the
 version; please mention it, or run `py esp_on_fire.py --version`.

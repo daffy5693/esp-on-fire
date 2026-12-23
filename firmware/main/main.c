@@ -15,6 +15,7 @@
  */
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
@@ -36,7 +37,8 @@
 #define RF_SELECT GPIO_NUM_14      /* HIGH = external antenna */
 
 static SemaphoreHandle_t send_lock;
-static bool running;
+static bool running;               /* only used by usb_task */
+static volatile bool pairing_over; /* set by on_event, handled by usb_task */
 
 static uint16_t checksum(uint16_t start, const uint8_t *d, size_t n)
 {
@@ -64,8 +66,9 @@ static void send_frame(char type, const void *payload, size_t n)
     uint16_t p = checksum(0, buffer + 2, n + 3);
     buffer[5 + n] = p;
     buffer[6 + n] = p >> 8;
-    /* A frame cut short by the timeout fails its checksum and is sent again */
-    usb_serial_jtag_write_bytes(buffer, n + 7, pdMS_TO_TICKS(20));
+    /* The driver takes the whole frame or nothing. Received packets must not hold up
+     * the Wi-Fi task: if the PC does not read them, they are dropped. */
+    usb_serial_jtag_write_bytes(buffer, n + 7, type == 'R' ? 0 : pdMS_TO_TICKS(20));
     xSemaphoreGive(send_lock);
 }
 
@@ -82,13 +85,29 @@ static void report(const char *format, ...)
     va_start(a, format);
     int n = vsnprintf(text, sizeof text, format, a);
     va_end(a);
+    if (n < 0) {
+        return;
+    }
     send_frame('L', text, n < (int)sizeof text ? n : (int)sizeof text - 1);
+}
+
+static bool check(const char *what, esp_err_t e)
+{
+    if (e != ESP_OK) {
+        report("ERROR %s: %s", what, esp_err_to_name(e));
+    }
+    return e == ESP_OK;
+}
+
+static bool is_ozmo(const uint8_t *d, size_t n)
+{
+    return n >= 20 && d[12] == 0x89 && d[13] == 0x2E;
 }
 
 static esp_err_t on_packet(void *data, uint16_t n, void *eb)
 {
     const uint8_t *d = data;
-    if (n >= 20 && d[12] == 0x89 && d[13] == 0x2E) {
+    if (is_ozmo(d, n)) {
         send_frame('R', d, n);
     }
     esp_wifi_internal_free_rx_buffer(eb);
@@ -99,14 +118,14 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     switch (id) {
     case WIFI_EVENT_AP_START:
-        esp_wifi_internal_reg_rxcb(WIFI_IF_AP, on_packet);
+        check("receiver", esp_wifi_internal_reg_rxcb(WIFI_IF_AP, on_packet));
         send_status(true);
         report("Network is up.");
         break;
     case WIFI_EVENT_AP_STACONNECTED: {
         wifi_event_ap_staconnected_t *e = data;
         /* Set again on every connection to be sure the callback is active */
-        esp_wifi_internal_reg_rxcb(WIFI_IF_AP, on_packet);
+        check("receiver", esp_wifi_internal_reg_rxcb(WIFI_IF_AP, on_packet));
         gpio_set_level(LED, 0);
         report("Device " MACSTR " joined.", MAC2STR(e->mac));
         break;
@@ -124,9 +143,11 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         report("Pairing failed.");
         break;
     case WIFI_EVENT_AP_WPS_RG_TIMEOUT:
+        pairing_over = true;
         report("Pairing timed out.");
         break;
     case WIFI_EVENT_AP_WPS_RG_PBC_OVERLAP:
+        pairing_over = true;
         report("Pairing: two devices tried to pair at the same time.");
         break;
     default:
@@ -134,22 +155,17 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     }
 }
 
-static bool check(const char *what, esp_err_t e)
-{
-    if (e != ESP_OK) {
-        report("ERROR %s: %s", what, esp_err_to_name(e));
-    }
-    return e == ESP_OK;
-}
-
-static void stop_network(void)
+static bool stop_network(void)
 {
     if (running) {
         esp_wifi_ap_wps_disable();
-        esp_wifi_stop();
+        if (!check("stop", esp_wifi_stop())) {
+            return false;
+        }
         running = false;
     }
     gpio_set_level(LED, 1);
+    return true;
 }
 
 static void start_network(const uint8_t *d, size_t n)
@@ -164,7 +180,13 @@ static void start_network(const uint8_t *d, size_t n)
         report("ERROR: the passphrase needs 8 to 63 characters.");
         return;
     }
-    stop_network();
+    if (d[1] < 1 || d[1] > 11 || (d[2] & 1)) {
+        report("ERROR: invalid channel or address.");
+        return;
+    }
+    if (!stop_network()) {
+        return;
+    }
     gpio_set_level(RF_POWER, 0);
     vTaskDelay(pdMS_TO_TICKS(50));
     gpio_set_level(RF_SELECT, d[0] ? 1 : 0);
@@ -198,6 +220,7 @@ static void open_pairing(void)
     }
     esp_wps_config_t w = WPS_CONFIG_INIT_DEFAULT(WPS_TYPE_PBC);
     esp_wifi_ap_wps_disable();
+    pairing_over = false;
     if (check("WPS", esp_wifi_ap_wps_enable(&w)) && check("WPS start", esp_wifi_ap_wps_start(NULL))) {
         report("Pairing is open.");
     }
@@ -213,7 +236,7 @@ static void handle_frame(char type, uint8_t *d, size_t n)
         open_pairing();
         break;
     case 'T':
-        if (running && n >= 14) {
+        if (running && is_ozmo(d, n)) {
             esp_wifi_internal_tx(WIFI_IF_AP, d, n);
         }
         break;
@@ -239,6 +262,11 @@ static void usb_task(void *arg)
         int n = usb_serial_jtag_read_bytes(chunk, sizeof chunk, pdMS_TO_TICKS(1000));
         if (running && xTaskGetTickCount() - last_heard > pdMS_TO_TICKS(15000)) {
             stop_network();
+        }
+        if (pairing_over) {
+            /* ESP-IDF disables WPS after a pairing attempt, but not if nobody tried */
+            pairing_over = false;
+            esp_wifi_ap_wps_disable();
         }
         for (int k = 0; k < n; k++) {
             uint8_t b = chunk[k];
@@ -288,18 +316,26 @@ void app_main(void)
     gpio_set_level(LED, 1);
     gpio_set_level(RF_POWER, 0);
     send_lock = xSemaphoreCreateMutex();
+    if (send_lock == NULL) {
+        abort();
+    }
 
     usb_serial_jtag_driver_config_t u = {.tx_buffer_size = 8192, .rx_buffer_size = 8192};
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&u));
 
-    if (nvs_flash_init() != ESP_OK) {
-        nvs_flash_erase();
-        nvs_flash_init();
+    /* Holds radio calibration only. Erase it just for the two errors that need it. */
+    esp_err_t e = nvs_flash_init();
+    if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        e = nvs_flash_init();
     }
+    ESP_ERROR_CHECK(e);
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     wifi_init_config_t w = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&w));
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, NULL));
-    xTaskCreate(usb_task, "usb", 6144, NULL, 10, NULL);
+    if (xTaskCreate(usb_task, "usb", 6144, NULL, 10, NULL) != pdPASS) {
+        abort();
+    }
 }

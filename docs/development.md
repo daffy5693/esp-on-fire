@@ -4,7 +4,7 @@
 
 ## Building the firmware
 
-Built with [ESP-IDF](https://github.com/espressif/esp-idf) **v5.5.1**. Replace
+Built with [ESP-IDF](https://github.com/espressif/esp-idf) **v5.5.7**. Replace
 `PORT` with the serial port of the board.
 
 ```
@@ -28,6 +28,8 @@ python -m esptool --chip esp32c6 merge_bin -o ../../bin/esp_on_fire.bin --flash_
 | `ESP_WIFI_WPS_SOFTAP_REGISTRAR` | WPS pairing as an access point |
 | `ESP_CONSOLE_NONE` | console output would disturb the USB frames |
 | `ESP_SYSTEM_PANIC_SILENT_REBOOT` | restart silently after a crash, the PC configures the board again |
+| `COMPILER_STACK_CHECK_MODE_STRONG` | stops the firmware if a function overwrites its stack |
+| `ESP_WIFI_ENTERPRISE_SUPPORT=n` | leaves out unused code |
 | `APP_REPRODUCIBLE_BUILD` | keeps build paths and dates out of the binary |
 
 ### Newer ESP-IDF versions
@@ -54,7 +56,9 @@ If you change the USB frames, adapt both sides and increase the version in `VERS
 
 1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.
 2. If the firmware changed, rebuild `bin/esp_on_fire.bin` and say in the changelog that it
-   has to be flashed again.
+   has to be flashed again. Build it twice in clean folders and compare the results.
+   Update `bin/THIRD-PARTY-NOTICES.txt` if the ESP-IDF version changed. Check the
+   [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
 3. Test with a real controller, then merge.
 4. Create a GitHub release with the tag `vX.Y.Z`.
 
