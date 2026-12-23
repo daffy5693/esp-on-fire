@@ -15,12 +15,15 @@ ozproto from https://github.com/satyrnidae/shieldd.
 """
 import argparse
 import os
+import platform
 import secrets
 import signal
 import struct
 import sys
 import time
 from collections import deque
+
+__version__ = "0.1.0"
 
 ETHERTYPE = b"\x89\x2e"
 ACK, ISOC, MORE, ACK_REQUESTED, VERSION = 0x10, 0x20, 0x40, 0x80, 0x04
@@ -30,7 +33,7 @@ GET_REPORT = [struct.pack("<BBHH", 0xA1, 1, 0x0100 | n, 0) for n in (1, 2)]
 
 NETWORK_FILE = "network.txt"
 LOG_FILE = "esp_on_fire.log"
-FIRMWARE = b"esp_on_fire 2 "         # name and version the firmware must report
+FIRMWARE = b"esp_on_fire 2 "         # name and USB interface version the firmware must report
 
 
 # ---------- ESP32-C6 on the USB port ----------
@@ -475,6 +478,7 @@ class Log:
 
 def parse_arguments():
     a = argparse.ArgumentParser(description="Use the Amazon Fire TV Game Controller (2nd gen) on a PC")
+    a.add_argument("--version", action="version", version=f"ESP on Fire {__version__}")
     a.add_argument("--test", action="store_true", help="print the input instead of creating an Xbox pad")
     a.add_argument("--pair", action="store_true", help="pair the controller (WPS push button)")
     a.add_argument("--port", metavar="COMx", help="serial port of the ESP32-C6, found automatically by default")
@@ -495,6 +499,7 @@ def main():
         sys.exit("pyserial is missing. Please run: py -m pip install pyserial")
     network = read_network()
     log = Log(LOG_FILE)
+    log(f"# ESP on Fire {__version__}, Python {platform.python_version()}, {platform.platform()}")
 
     def report(text):
         print(text, flush=True)
@@ -532,7 +537,7 @@ def main():
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f"Press Ctrl+C to quit. Log file: {LOG_FILE}")
+    print(f"ESP on Fire {__version__}. Press Ctrl+C to quit. Log file: {LOG_FILE}")
     try:
         while not o.duration or time.monotonic() - start < o.duration:
             now = time.monotonic()

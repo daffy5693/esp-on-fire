@@ -81,4 +81,5 @@ the inputs again and skip the Home button.
 
 `esp_on_fire.log` is overwritten on every start, so copy it first. It contains
 packets and hardware addresses, but not the Wi-Fi passphrase. Remove the addresses
-before posting it, and never post `network.txt`.
+before posting it, and never post `network.txt`. The first line of the log shows the
+version; please mention it, or run `py esp_on_fire.py --version`.
