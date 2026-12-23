@@ -48,6 +48,9 @@ Payload of `C`:
 | `R` | received Ethernet frame | Ethertype `0x892E` only |
 | `L` | message | text, shown by the program with `[ESP]` |
 
+The number in the status is the version of this USB interface, not that of the
+project. It only changes when the frames change and the firmware has to be flashed again.
+
 ## Timing
 
 - The PC sends `P` every 3 seconds, every 0.5 seconds while connecting.

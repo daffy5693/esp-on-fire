@@ -132,6 +132,7 @@ up and the program reconnects.
 | `--internal-antenna` | use the built-in instead of the external antenna (XIAO ESP32-C6 only) |
 | `--ignore-wake-press` | do not pass the Home press that wakes the controller to Windows |
 | `--duration S` | stop after S seconds |
+| `--version` | show the version and quit |
 
 ## Button mapping
 
@@ -150,6 +151,9 @@ The controller also reports volume, search and playback buttons. They are
 currently not passed on.
 
 ## Status and limitations
+
+This is an early version (0.x). It works, but options and files may still change between
+versions. See the [changelog](CHANGELOG.md).
 
 | Item | Status |
 |---|---|
@@ -172,6 +176,7 @@ create_shortcut.bat     puts a shortcut with the logo on the desktop
 assets/                 logo, diagram, Windows icon, social preview image
 requirements.txt        Python packages
 docs/                   documentation
+CHANGELOG.md            what changed in each version
 network.txt             created on first start, never commit it
 esp_on_fire.log         log of the last run, never commit it
 ```

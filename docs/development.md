@@ -50,6 +50,14 @@ Protocol, button mapping and output are in `esp_on_fire.py`:
 If you change the USB frames, adapt both sides and increase the version in `VERSION`
 (`main.c`) and `FIRMWARE` (`esp_on_fire.py`).
 
+## Releasing a version
+
+1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.
+2. If the firmware changed, rebuild `bin/esp_on_fire.bin` and say in the changelog that it
+   has to be flashed again.
+3. Test with a real controller, then merge.
+4. Create a GitHub release with the tag `vX.Y.Z`.
+
 ## Lessons learned
 
 | Approach | Result |
