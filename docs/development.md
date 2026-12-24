@@ -31,7 +31,7 @@ py -m esptool --chip esp32c6 write_flash 0x0 firmware/build/esp_on_fire_full.bin
 You do not have to trust `bin/esp_on_fire.bin`. The build is reproducible: the same source
 code and the same ESP-IDF version give exactly the same file.
 
-**Look at the automatic check.** GitHub rebuilds the firmware for every change and compares
+**Look at the automatic check.** GitHub rebuilds the firmware whenever its source or the image changes and compares
 it with the file in the repository. The results are public under
 [Actions > Verify firmware](https://github.com/daffy5693/esp-on-fire/actions/workflows/firmware.yml).
 
