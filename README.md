@@ -208,7 +208,7 @@ versions. See the [changelog](CHANGELOG.md).
 | Item | Status |
 |---|---|
 | pairing, reconnecting, input, Xbox pad | working on real hardware |
-| icon, menu, window, skins | tested automatically on Windows with simulated input |
+| icon, menu, window, skins, pairing from the menu, start with Windows | working on real hardware |
 | `--ignore-wake-press`, recovery after unplugging the board | tested with a simulated controller only |
 | latency, range | not measured |
 | vibration | not available, the controller does not report a motor |
