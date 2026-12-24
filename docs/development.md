@@ -31,7 +31,7 @@ py -m esptool --chip esp32c6 write_flash 0x0 firmware/build/esp_on_fire_full.bin
 You do not have to trust `bin/esp_on_fire.bin`. The build is reproducible: the same source
 code and the same ESP-IDF version give exactly the same file.
 
-**Look at the automatic check.** GitHub rebuilds the firmware for every change and compares
+**Look at the automatic check.** GitHub rebuilds the firmware whenever its source or the image changes and compares
 it with the file in the repository. The results are public under
 [Actions > Verify firmware](https://github.com/daffy5693/esp-on-fire/actions/workflows/firmware.yml).
 
@@ -81,6 +81,7 @@ change.
 
 Protocol, button mapping and output are in `esp_on_fire.py`:
 
+- icon, window and skins: `tray.py`, `skins/`
 - buttons: `BUTTONS`, `MEDIA` and `DPAD`
 - mapping to the Xbox pad: `XboxPad.codes`
 - setup: `Host.steps()`
@@ -89,16 +90,27 @@ Protocol, button mapping and output are in `esp_on_fire.py`:
 If you change the USB frames, adapt both sides and increase the version in `INTERFACE`
 (`main.c`) and `FIRMWARE` (`esp_on_fire.py`).
 
+## Tests
+
+```
+py -m unittest discover tests
+```
+
+These need no hardware. On GitHub, the "Windows" check runs them with the oldest and newest
+supported Python. It also opens the real icon, menu and window with simulated input
+(`tests/windows_ui.py`) and keeps screenshots as an artifact of the run. Radio, board and Xbox
+pad are not part of these checks and have to be tested by hand.
+
 ## Releasing a version
 
 1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.
 2. If the firmware changed, set `PROJECT_VER` in `firmware/CMakeLists.txt` and
    `FIRMWARE_VERSION` in `esp_on_fire.py` to the new version. Rebuild
    `bin/esp_on_fire.bin` and say in the changelog that it has to be flashed again. The
-   "Verify firmware" check must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
+   "Verify firmware" check, which runs only when `firmware/` or the image changed, must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
    the ESP-IDF version changed. Check the
    [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
-3. Test with a real controller, then merge.
+3. The "Windows" check must pass. Test with a real controller, then merge.
 4. Create a GitHub release with the tag `vX.Y.Z`.
 
 ## Lessons learned

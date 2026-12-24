@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org). While the version starts
 with 0, options and files may still change.
 
+## 0.2.0
+
+Icon next to the clock and a window that shows the controller. The firmware is unchanged,
+**no flashing needed**; copy your `network.txt` to the new folder.
+
+- `start.bat` without options now runs in the background with an icon that shows the state.
+  Its menu offers pairing, starting with Windows, the log and quitting
+- Controller window: pressed buttons light up, sticks and triggers move
+- Skins: Neutral (default), Cyberpunk Neon, Steampunk Gold, Mystery Dark, or [your own](docs/skins.md)
+- With the icon, the Xbox pad only exists while the controller is connected
+- New options `--tray` and `--demo`. The terminal version and its options work as before
+- Tests on Windows for every change
+
 ## 0.1.1
 
 Security and robustness, after a review of version 0.1.0. No serious vulnerability was found.

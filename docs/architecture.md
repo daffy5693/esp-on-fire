@@ -16,6 +16,7 @@
 | Controller | joins the network as a Wi-Fi client and opens the session |
 | ESP32-C6 | provides the network, handles pairing, forwards packets |
 | `esp_on_fire.py` | speaks the Ozmo protocol, sets up the controller, decodes input |
+| `tray.py` | icon next to the clock and controller window (optional) |
 | vgamepad, ViGEmBus | present an Xbox 360 pad to Windows |
 
 ## Why this split?
@@ -55,9 +56,25 @@ address on every start, so the `.bin` is the same for everyone.
 | `WakePressFilter` | implements `--ignore-wake-press` |
 | `XboxPad`, `Printer` | output as a pad or as text |
 | `Log` | writes `esp_on_fire.log` |
+| `Control` | requests to the main loop (pair, stop) and events from it (board, controller) |
 
-`Host.receive()` takes a packet and puts replies into `out`. The main loop passes
-packets between `Host` and `EspLink`.
+`Host.receive()` takes a packet and puts replies into `out`. The main loop `run()` passes
+packets between `Host` and `EspLink`. The console and `tray.py` use the same loop.
+
+## Structure of `tray.py`
+
+It uses only Tk and the Windows API through `ctypes`, no further packages. Three threads:
+
+| Thread | Job |
+|---|---|
+| main | the window (`App`, `ControllerView`); all Tk calls happen here |
+| tray | the icon and its menu (`TrayIcon`) with a Windows message loop |
+| connection | `run()` from `esp_on_fire.py` |
+
+The connection writes the input to `Live` and directly to the Xbox pad; the window reads `Live`
+about 60 times per second. A slow window therefore does not delay the pad. The other threads
+leave jobs for the main thread with `App.post()`. `PadOutput` creates the pad when the
+controller connects and removes it one minute after the connection is lost.
 
 ## Structure of the firmware
 
@@ -96,7 +113,7 @@ Other ESP32-C6 boards should work, but have not been tested. Keep in mind:
 | Case | Reaction |
 |---|---|
 | program ends normally | it sends `S`, the network goes down at once |
-| virtual pad fails | the program reports it, switches the network off and ends |
+| virtual pad fails | in a terminal the program reports it, switches the network off and ends; with the icon it reports it and keeps showing the input in the window |
 | program crashes | the network goes down after about 15 s without a valid frame |
 | board is unplugged or restarts | the program searches every 3 s and configures it again |
 | controller is silent for 4 s | all buttons are released, the program waits for Home |

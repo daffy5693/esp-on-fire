@@ -22,6 +22,18 @@ py esp_on_fire.py --test
 | `pyserial is missing`, `vgamepad is missing` | `py -m pip install -r requirements.txt` |
 | `Could not create the virtual pad`, `The virtual pad stopped working` | Install ViGEmBus 1.22.0 and restart Windows. |
 
+## Icon and window
+
+| Message or symptom | Cause and fix |
+|---|---|
+| no icon visible | It may be behind the small arrow next to the clock. Drag it to the taskbar. |
+| `ESP on Fire is already running` | Only one instance with an icon can run. Use the existing icon. |
+| `Python was installed without Tk` | Run the Python installer again, choose Modify and add "tcl/tk and IDLE". |
+| buttons light up, but games see no pad | See `No Xbox pad` in the window or log. Install ViGEmBus 1.22.0 and restart Windows. |
+| an old version starts with Windows | In the menu of the new version, choose *Start with Windows*. It replaces the old entry. |
+| after changing options, Windows starts with the old ones | Switch *Start with Windows* on again; it saves the options of the running program. |
+| `Cannot load the skin` | A picture is missing or broken, see [Skins](skins.md). |
+
 ## Controller
 
 The four LEDs on the controller:
@@ -70,11 +82,13 @@ This is expected: Home arrives as the Guide button of an Xbox pad. One press bri
 Steam to the front, two open Big Picture mode. The press that wakes the
 controller counts as well.
 
-To suppress only the **wake-up press**, start with (also possible in `start.bat`):
+To suppress only the **wake-up press**, start with
 
 ```
-py esp_on_fire.py --ignore-wake-press
+py esp_on_fire.py --tray --ignore-wake-press
 ```
+
+and choose *Start with Windows* in the menu to keep the option.
 
 Home is then ignored during the first 3 seconds of every new connection, and a press
 that began in that time until it is released. After that it works normally.

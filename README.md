@@ -24,6 +24,10 @@ project replaces both.
   </picture>
 </p>
 
+<p align="center">
+  <img src="assets/skins.png" alt="The controller window with the skins Neutral, Cyberpunk Neon, Steampunk Gold and Mystery Dark; pressed buttons light up" width="100%">
+</p>
+
 ## Contents
 
 - [Requirements](#requirements)
@@ -43,6 +47,7 @@ More detail in `docs`:
 | [Network credentials](docs/network-credentials.md) | what `network.txt` contains and where the values come from |
 | [Radio protocol](docs/radio-protocol.md) | pairing, Ozmo packets, setup, input reports |
 | [USB framing](docs/usb-framing.md) | format between ESP32-C6 and PC |
+| [Skins](docs/skins.md) | changing the look of the controller window, making your own |
 | [Troubleshooting](docs/troubleshooting.md) | messages, causes, fixes |
 | [Development](docs/development.md) | building the firmware, lessons learned, open items |
 
@@ -58,7 +63,7 @@ More detail in `docs`:
 
 **Software on the Windows PC**
 
-- Python 3 (developed with 3.12)
+- Python 3.10 or newer, with Tk (part of the normal installer: "tcl/tk and IDLE")
 - [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0) for the
   virtual Xbox pad. **Install it first and use this version.** Older installers contain an
   updater that contacts a domain the author no longer controls. If an older version is
@@ -99,6 +104,9 @@ and repeat the command. Afterwards unplug the board once and plug it in again.
 py esp_on_fire.py --test --pair
 ```
 
+You can also do this without a terminal: start `start.bat` and answer the question with
+Yes, or later right-click the icon and choose *Pair controller*. The terminal shows more detail.
+
 Wait for "Pairing is open", then hold the Home button on the controller for about
 10 seconds. It worked if "Pairing successful" and "Setup complete" appear and
 LED 1 on the controller lights up briefly. The pairing window closes after 2 minutes or after the
@@ -127,18 +135,46 @@ example `L(0, 0) R(0, 0) LT=0 RT=255 A`.
 ## Usage
 
 Double-click `start.bat`, or run `create_shortcut.bat` once to get a desktop
-shortcut with the logo. From a terminal, run
+shortcut with the logo. Then press Home briefly. If the controller falls asleep, a short
+press on Home wakes it up and the program reconnects.
+
+### Icon next to the clock
+
+Windows may hide the icon behind the small arrow; drag it out to keep it visible.
+
+| Color | Meaning |
+|---|---|
+| grey | no board found, or not paired yet |
+| orange | board ready, waiting for the controller |
+| green | controller connected |
+
+A left click opens the controller window, a right click the menu:
+
+| Entry | Effect |
+|---|---|
+| Show controller | the window: pressed buttons light up, sticks and triggers move |
+| Pair controller | opens pairing for up to 2 minutes, then hold Home for about 10 seconds |
+| Start with Windows | starts the program when you sign in, with the options it was started with |
+| Open log | shows `esp_on_fire.log` |
+| Quit | ends the program; closing the window only hides it |
+
+The Xbox pad exists only while the controller is connected and for one minute after that, so
+games do not see a pad nobody is using. The skin is chosen at the top right of the window, see
+[Skins](docs/skins.md).
+
+### In a terminal
 
 ```
 py esp_on_fire.py
 ```
 
-and press Home briefly. `joy.cpl` (`Win+R`) shows whether Windows sees the pad.
-Quit with Ctrl+C. If the controller falls asleep, a short press on Home wakes it
-up and the program reconnects.
+This works as before, without icon and window. The Xbox pad exists as long as the program runs.
+Quit with Ctrl+C. `joy.cpl` (`Win+R`) shows whether Windows sees the pad.
 
 | Option | Effect |
 |---|---|
+| `--tray` | icon next to the clock and controller window; `start.bat` without options does this |
+| `--demo` | the controller window with simulated input, needs no hardware |
 | `--test` | print the input, do not create an Xbox pad |
 | `--pair` | pair the controller |
 | `--port COMx` | use this serial port; required if several ESP32 boards are connected |
@@ -172,6 +208,7 @@ versions. See the [changelog](CHANGELOG.md).
 | Item | Status |
 |---|---|
 | pairing, reconnecting, input, Xbox pad | working on real hardware |
+| icon, menu, window, skins | tested automatically on Windows with simulated input |
 | `--ignore-wake-press`, recovery after unplugging the board | tested with a simulated controller only |
 | latency, range | not measured |
 | vibration | not available, the controller does not report a motor |
@@ -185,14 +222,19 @@ bin/esp_on_fire.bin     ready-made firmware, complete image for address 0x0
 bin/THIRD-PARTY-NOTICES.txt  licenses of the third-party code in the image
 firmware/               firmware source (ESP-IDF 5.5.7)
 esp_on_fire.py          Windows program: protocol and Xbox pad
-start.bat               start by double-click
+tray.py                 icon next to the clock and controller window
+skins/                  looks of the controller window
+start.bat               start by double-click; with options it runs in a terminal
 create_shortcut.bat     puts a shortcut with the logo on the desktop
 assets/                 logo, diagram, Windows icon, social preview image
 requirements.txt        Python packages
 docs/                   documentation
+tests/                  tests without hardware
+tools/cut_skin.py       makes a skin from two pictures
 SECURITY.md             how to report a vulnerability, known limits
 CHANGELOG.md            what changed in each version
-network.txt             created on first start, never commit it
+network.txt             created when pairing, never commit it
+settings.json           the chosen skin
 esp_on_fire.log         log of the last run, never commit it
 ```
 
@@ -200,11 +242,12 @@ esp_on_fire.log         log of the last run, never commit it
 
 This project was made with the help of AI:
 
-- **Code, firmware, documentation and the architecture diagram** were written with
+- **Code, firmware, documentation and the architecture diagram** were made with
   [Claude](https://claude.ai) by Anthropic, directed by a human who also tested
   on the real controller and board.
-- **The logo** was created with [ChatGPT](https://chatgpt.com) by OpenAI. The Windows
-  icon and the social preview image were derived from it with Claude.
+- **The logo and the artwork of the skins** (except Neutral) were created with [ChatGPT](https://chatgpt.com) by
+  OpenAI. The Windows icon, the social preview image and the single parts of the skins were
+  derived from them with Claude.
 
 What has been tested on real hardware and what has not is listed under
 [Status and limitations](#status-and-limitations).
