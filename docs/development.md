@@ -81,6 +81,7 @@ change.
 
 Protocol, button mapping and output are in `esp_on_fire.py`:
 
+- icon, window and skins: `tray.py`, `skins/`
 - buttons: `BUTTONS`, `MEDIA` and `DPAD`
 - mapping to the Xbox pad: `XboxPad.codes`
 - setup: `Host.steps()`
@@ -88,6 +89,28 @@ Protocol, button mapping and output are in `esp_on_fire.py`:
 
 If you change the USB frames, adapt both sides and increase the version in `INTERFACE`
 (`main.c`) and `FIRMWARE` (`esp_on_fire.py`).
+
+## Tests
+
+```
+py -m unittest discover tests
+```
+
+These need no hardware. On GitHub, the "Windows" check runs them with the oldest and newest
+supported Python. It also opens the real icon, menu and window with simulated input
+(`tests/windows_ui.py`) and keeps screenshots as an artifact of the run. Radio, board and Xbox
+pad are not part of these checks and have to be tested by hand.
+
+## Drawing the skins
+
+`tools/make_skins.py` draws the supplied skins as HTML and SVG and saves them
+as PNG. It needs `pillow`, `playwright` with Chromium and three free fonts (SIL Open Font
+License) from npm; the fonts themselves are not part of this repository:
+
+```
+npm install @fontsource/orbitron @fontsource/cinzel @fontsource/im-fell-english-sc
+python tools/make_skins.py node_modules/@fontsource
+```
 
 ## Releasing a version
 
@@ -98,7 +121,7 @@ If you change the USB frames, adapt both sides and increase the version in `INTE
    "Verify firmware" check must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
    the ESP-IDF version changed. Check the
    [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
-3. Test with a real controller, then merge.
+3. The "Windows" check must pass. Test with a real controller, then merge.
 4. Create a GitHub release with the tag `vX.Y.Z`.
 
 ## Lessons learned

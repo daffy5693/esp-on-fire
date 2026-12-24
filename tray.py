@@ -164,11 +164,13 @@ class ControllerView:
     def __init__(self, tk, canvas, skin, scale):
         self.canvas, self.items, self.shown = canvas, {}, {}
         folder = skin["folder"]
-        two = scale >= 1.5
+        # Double size on high-resolution screens, if there is room for it with title bar and taskbar
+        two = scale >= 1.5 and skin["size"][1] * 2 + 130 * scale <= canvas.winfo_screenheight() \
+            and skin["size"][0] * 2 <= canvas.winfo_screenwidth()
         self.f = 2 if two else 1
 
         def picture(name):
-            """The @2x picture on high-resolution screens, otherwise the normal one."""
+            """The @2x picture if the view has double size, otherwise the normal one."""
             try:
                 if two and (folder / f"{name}@2x.png").is_file():
                     return tk.PhotoImage(master=canvas, file=str(folder / f"{name}@2x.png"))
@@ -377,24 +379,29 @@ if WINDOWS:
 
     RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
-    def autostart_command():
+    def autostart_command(o):
+        """The command for the Run key, with the options this instance was started with."""
         python = Path(sys.executable)
         if python.name.lower() == "python.exe" and python.with_name("pythonw.exe").is_file():
             python = python.with_name("pythonw.exe")
         # -P: do not import modules that happen to lie in the program folder
-        return f'"{python}" {"-P " if sys.version_info >= (3, 11) else ""}"{FOLDER / "esp_on_fire.py"}" --tray'
+        return subprocess.list2cmdline(
+            [str(python), *(["-P"] if sys.version_info >= (3, 11) else []), str(FOLDER / "esp_on_fire.py"), "--tray",
+             *(["--port", o.port] if o.port else []), "--channel", str(o.channel),
+             *(["--internal-antenna"] if o.internal_antenna else []),
+             *(["--ignore-wake-press"] if o.ignore_wake_press else [])])
 
-    def autostart_enabled():
+    def autostart_enabled(o):
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
-                return winreg.QueryValueEx(key, TITLE)[0] == autostart_command()
+                return winreg.QueryValueEx(key, TITLE)[0] == autostart_command(o)
         except OSError:
             return False
 
-    def set_autostart(on):
+    def set_autostart(o, on):
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
             if on:
-                winreg.SetValueEx(key, TITLE, 0, winreg.REG_SZ, autostart_command())
+                winreg.SetValueEx(key, TITLE, 0, winreg.REG_SZ, autostart_command(o))
             else:
                 winreg.DeleteValue(key, TITLE)
 
@@ -469,8 +476,15 @@ class App:
     def tick(self):
         self.output.tick()
 
+    @staticmethod
+    def print(text):
+        try:
+            print(text, flush=True)                                     # does nothing with pythonw
+        except (OSError, ValueError):                                   # closed console, characters it cannot show
+            pass
+
     def report(self, text):
-        print(text, flush=True)
+        self.print(text)
         self.log("# " + text)
         if text.startswith(PROBLEMS):
             self.problem(text, logged=True)
@@ -479,7 +493,7 @@ class App:
 
     def problem(self, text, logged=False):
         if not logged:
-            print(text, flush=True)
+            self.print(text)
             if self.log:
                 self.log("# " + text)
         self.post(self.show_problem, text)
@@ -487,7 +501,7 @@ class App:
     # -- State
     def set_state(self, kind, value):
         setattr(self, kind, value)
-        if kind == "controller" and value:
+        if value:
             self.note = ""
         self.refresh()
 
@@ -628,7 +642,7 @@ class App:
                 ("Show controller", self.show_later, False),
                 ("Pair controller\u2026", None if self.o.demo else later(self.pair), False),
                 (None, None, False),
-                ("Start with Windows", later(self.toggle_autostart), autostart_enabled()),
+                ("Start with Windows", later(self.toggle_autostart), autostart_enabled(self.o)),
                 ("Open log", None if self.o.demo else later(self.open_path, self.core.LOG_FILE), False),
                 (None, None, False), ("Quit", later(self.quit), False)]
 
@@ -637,7 +651,7 @@ class App:
 
     def toggle_autostart(self):
         try:
-            set_autostart(not autostart_enabled())
+            set_autostart(self.o, not autostart_enabled(self.o))
         except OSError as e:
             self.show_problem(f"Cannot change the autostart: {e.strerror}")
 

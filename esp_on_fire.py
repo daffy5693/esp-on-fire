@@ -818,5 +818,6 @@ def main():
     log.close()
     return 0 if ok else 1
 
+
 if __name__ == "__main__":
     sys.exit(main())

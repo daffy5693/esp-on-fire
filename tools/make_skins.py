@@ -127,7 +127,7 @@ class Cyberpunk(Skin):
         for px, py, d in ((95, 330, 1), (110, 370, 1), (92, 408, 1), (665, 330, -1), (650, 370, -1), (668, 408, -1)):
             o.append(f'<path d="M{px} {py}h{34 * d}l{16 * d} -16h{26 * d}"/><circle cx="{px + 80 * d}" cy="{py - 16}" r="3.5"/>')
         o.append('<path d="M330 132V150L350 170M430 132V150L410 170M340 386V372L320 360M420 386V372L436 362"/></g>')
-        o.append(f'<path d="M215 124C165 119 128 146 108 202" fill="none" stroke="#fff" opacity=".22" stroke-width="3" stroke-linecap="round"/>')
+        o.append('<path d="M215 124C165 119 128 146 108 202" fill="none" stroke="#fff" opacity=".22" stroke-width="3" stroke-linecap="round"/>')
         o.append(f'<path d="{BODY}" fill="none" stroke="url(#edge)" stroke-width="3" filter="url(#glow)"/>')
         for cx, cy in STICKS.values():
             o.append(f'<circle cx="{cx}" cy="{cy}" r="46" fill="#06051a" stroke="#8f5bff" stroke-width="2" filter="url(#soft)"/><circle cx="{cx}" cy="{cy}" r="39" fill="none" stroke="#2bd9ff" opacity=".35" stroke-dasharray="3 6"/>')
