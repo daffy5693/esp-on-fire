@@ -104,11 +104,11 @@ pad are not part of these checks and have to be tested by hand.
 ## Drawing the skins
 
 `tools/make_skins.py` draws the supplied skins as HTML and SVG and saves them
-as PNG. It needs `pillow`, `playwright` with Chromium and three free fonts (SIL Open Font
+as PNG. It needs `pillow`, `numpy`, `scipy`, `playwright` with Chromium and three free fonts (SIL Open Font
 License) from npm; the fonts themselves are not part of this repository:
 
 ```
-npm install @fontsource/orbitron @fontsource/cinzel @fontsource/im-fell-english-sc
+npm install @fontsource/orbitron @fontsource/cinzel @fontsource/bodoni-moda
 python tools/make_skins.py node_modules/@fontsource
 ```
 
