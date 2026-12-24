@@ -86,6 +86,10 @@ was stored there.
 py -m esptool --chip esp32c6 write_flash 0x0 bin/esp_on_fire.bin
 ```
 
+If you prefer not to trust a ready-made file, see
+[Verifying the ready-made firmware](docs/development.md#verifying-the-ready-made-firmware)
+or build it yourself.
+
 If the board is not found: hold the BOOT button, plug in USB, release the button
 and repeat the command. Afterwards unplug the board once and plug it in again.
 
