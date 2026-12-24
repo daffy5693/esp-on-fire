@@ -16,6 +16,7 @@ py esp_on_fire.py --test
 | `No usable ESP32-C6` | Check cable and port. If necessary, specify the port shown in the Device Manager: `--port COMx`. |
 | `Found several ESP32 boards` | Choose the right one with `--port COMx`. |
 | `no answer. Is the ESP on Fire firmware flashed?` | The firmware is missing, or the port belongs to another ESP board. Unplug the board once after flashing. |
+| `The firmware on the board is outdated` | It still works, but fixes are missing. Flash `bin/esp_on_fire.bin` again; your pairing stays valid. |
 | `unsupported firmware` | The firmware and `esp_on_fire.py` are from different versions. Flash `bin/esp_on_fire.bin` again. |
 | `Access is denied` or `PermissionError` | Another program uses the port, such as a serial monitor or a second instance. |
 | `pyserial is missing`, `vgamepad is missing` | `py -m pip install -r requirements.txt` |

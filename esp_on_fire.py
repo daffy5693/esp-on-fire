@@ -40,6 +40,7 @@ LOG_FILE = FOLDER / "esp_on_fire.log"
 MAX_PAYLOAD = 1600                               # largest payload of a USB frame
 MAX_WAITING = 2000                               # frames, about half a minute of input
 FIRMWARE = b"esp_on_fire 2 "         # name and USB interface version the firmware must report
+FIRMWARE_VERSION = "0.1.1"           # version of bin/esp_on_fire.bin that belongs to this program
 
 
 # ---------- ESP32-C6 on the USB port ----------
@@ -96,7 +97,7 @@ class EspLink:
         import serial
         self.name = port
         self.text = f"ESP32-C6 on {port}"
-        self.report, self.network_on = report, False
+        self.report, self.network_on, self.version_checked = report, False, False
         self.buffer, self.last_error, self.frames = bytearray(), "", deque()
         ssid, passphrase, bssid = network
         self.config = (bytes([external_antenna, channel]) + bssid + bytes([len(ssid)]) + ssid
@@ -168,6 +169,8 @@ class EspLink:
                 self.frames.append(payload)
             elif kind == ord("L"):
                 self.report("[ESP] " + printable(payload))
+            elif kind == ord("V"):
+                self._check_version(printable(payload))
             elif kind == ord("P"):
                 self._status(payload)
 
@@ -180,7 +183,24 @@ class EspLink:
             return
         self.ready = True
         if not self.network_on:                 # just powered up or restarted
+            self._write(b"V")
             self._write(b"C", self.config)
+        elif not self.version_checked:          # firmware before 0.1.1 does not answer to V
+            self._check_version("")
+
+    def _check_version(self, version):
+        if self.version_checked:
+            return
+        self.version_checked = True
+        self.report(f"[ESP] Firmware {version or 'older than 0.1.1'}")
+        try:
+            outdated = [int(n) for n in version.split(".")] < [int(n) for n in FIRMWARE_VERSION.split(".")]
+        except ValueError:
+            outdated = True
+        if outdated:
+            self.report(f"The firmware on the board is outdated, this program comes with {FIRMWARE_VERSION}. "
+                        "To update it, quit and run:\n"
+                        "  py -m esptool --chip esp32c6 write_flash 0x0 bin/esp_on_fire.bin")
 
     def open_pairing(self):
         self._write(b"W")

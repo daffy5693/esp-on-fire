@@ -30,6 +30,7 @@ Example, a `P` frame without payload: `A5 5A 50 00 00 50 F0`
 | `W` | open pairing (WPS), only while the network is up | empty |
 | `T` | transmit an Ethernet frame | complete frame starting with the destination address, Ethertype `0x892E` only |
 | `S` | stop the network | empty |
+| `V` | ask for the firmware version | empty |
 
 Payload of `C`:
 
@@ -46,11 +47,12 @@ Payload of `C`:
 | Type | Meaning | Payload |
 |---|---|---|
 | `P` | status, reply to `P` and after the network started | `esp_on_fire 2 on` or `esp_on_fire 2 off` |
+| `V` | firmware version, reply to `V` (since 0.1.1) | text, for example `0.1.1` |
 | `R` | received Ethernet frame | Ethertype `0x892E` only |
 | `L` | message | text, shown by the program with `[ESP]` |
 
 The number in the status is the version of this USB interface, not that of the
-project. It only changes when the frames change and the firmware has to be flashed again.
+firmware, which `V` returns. It only changes when the frames change and the firmware has to be flashed again.
 
 ## Timing
 

@@ -17,6 +17,7 @@ Program:
 - If the virtual pad fails, the network is switched off and the program ends cleanly
 - Clear messages instead of crashes for problems with files, ports and output
 - "Setup complete" only appears if every step worked
+- Shows the firmware version and says when the board needs an update
 - Text from the board is shown without control characters
 - `network.txt` and the log are always next to the program; the log keeps later messages
 - Old data from an interrupted run is ignored when connecting
@@ -27,6 +28,7 @@ Firmware:
 - Built with ESP-IDF 5.5.7 instead of 5.5.1, with stack protection
 - WPS is switched off when the pairing window closes unused
 - Only forwards controller packets in both directions, checks channel and address
+- Reports its version
 - A slow PC no longer holds up the Wi-Fi task
 - Storage is erased only for the two errors that require it
 

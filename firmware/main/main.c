@@ -9,8 +9,9 @@
  * PC -> ESP: 'C' start network: antenna, channel, BSSID(6), n, SSID, m, passphrase
  *            'W' open push button pairing (WPS)
  *            'T' transmit Ethernet frame, 'P' ping, 'S' stop network
+ *            'V' ask for the firmware version
  * ESP -> PC: 'R' received Ethernet frame, 'L' message (text),
- *            'P' status: name, version and on/off
+ *            'P' status: name, interface version and on/off, 'V' firmware version
  * If the PC stays silent for 15 s, the network is switched off.
  */
 #include <stdarg.h>
@@ -19,6 +20,7 @@
 #include <string.h>
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
+#include "esp_app_desc.h"
 #include "esp_event.h"
 #include "esp_mac.h"
 #include "esp_private/wifi.h"
@@ -29,7 +31,7 @@
 #include "freertos/task.h"
 #include "nvs_flash.h"
 
-#define VERSION "esp_on_fire 2"
+#define INTERFACE "esp_on_fire 2"
 #define MAX_PAYLOAD 1600
 /* Pins of the Seeed Studio XIAO ESP32-C6, adapt them for other boards */
 #define LED GPIO_NUM_15            /* on when LOW */
@@ -74,7 +76,7 @@ static void send_frame(char type, const void *payload, size_t n)
 
 static void send_status(bool on)
 {
-    const char *text = on ? VERSION " on" : VERSION " off";
+    const char *text = on ? INTERFACE " on" : INTERFACE " off";
     send_frame('P', text, strlen(text));
 }
 
@@ -243,6 +245,11 @@ static void handle_frame(char type, uint8_t *d, size_t n)
     case 'P':
         send_status(running);
         break;
+    case 'V': {
+        const char *version = esp_app_get_description()->version;
+        send_frame('V', version, strlen(version));
+        break;
+    }
     case 'S':
         stop_network();
         break;

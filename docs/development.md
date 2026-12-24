@@ -49,15 +49,17 @@ Protocol, button mapping and output are in `esp_on_fire.py`:
 - setup: `Host.steps()`
 - wake-up press: `WakePressFilter.SECONDS`
 
-If you change the USB frames, adapt both sides and increase the version in `VERSION`
+If you change the USB frames, adapt both sides and increase the version in `INTERFACE`
 (`main.c`) and `FIRMWARE` (`esp_on_fire.py`).
 
 ## Releasing a version
 
 1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.
-2. If the firmware changed, rebuild `bin/esp_on_fire.bin` and say in the changelog that it
-   has to be flashed again. Build it twice in clean folders and compare the results.
-   Update `bin/THIRD-PARTY-NOTICES.txt` if the ESP-IDF version changed. Check the
+2. If the firmware changed, set `PROJECT_VER` in `firmware/CMakeLists.txt` and
+   `FIRMWARE_VERSION` in `esp_on_fire.py` to the new version. Rebuild
+   `bin/esp_on_fire.bin` and say in the changelog that it has to be flashed again. Build it
+   twice in clean folders and compare the results. Update `bin/THIRD-PARTY-NOTICES.txt` if
+   the ESP-IDF version changed. Check the
    [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
 3. Test with a real controller, then merge.
 4. Create a GitHub release with the tag `vX.Y.Z`.
