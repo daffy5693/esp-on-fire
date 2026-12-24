@@ -28,8 +28,11 @@ The four LEDs on the controller:
 | LEDs | Meaning |
 |---|---|
 | running light, 1-2-3-4 | not connected, searching for its network or pairing |
-| LED 1 stays on | connected and set up |
-| all off | asleep, press Home briefly |
+| LED 1 lights up briefly | connected and set up |
+| all off | connected or asleep; the LEDs do not tell the difference |
+
+To see whether the controller is asleep, look at the program: it prints
+`Controller is asleep or disconnected` after about 4 seconds of silence.
 
 | Message or symptom | Cause and fix |
 |---|---|

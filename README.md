@@ -97,7 +97,7 @@ py esp_on_fire.py --test --pair
 
 Wait for "Pairing is open", then hold the Home button on the controller for about
 10 seconds. It worked if "Pairing successful" and "Setup complete" appear and
-LED 1 on the controller stays lit. The pairing window closes after 2 minutes or after the
+LED 1 on the controller lights up briefly. The pairing window closes after 2 minutes or after the
 first attempt. It opens only once per start; run the command again if you missed it.
 
 The first start with `--pair` creates `network.txt` with three lines: network name, random
