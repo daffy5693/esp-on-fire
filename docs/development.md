@@ -101,17 +101,6 @@ supported Python. It also opens the real icon, menu and window with simulated in
 (`tests/windows_ui.py`) and keeps screenshots as an artifact of the run. Radio, board and Xbox
 pad are not part of these checks and have to be tested by hand.
 
-## Drawing the skins
-
-`tools/make_skins.py` draws the supplied skins as HTML and SVG and saves them
-as PNG. It needs `pillow`, `playwright` with Chromium and three free fonts (SIL Open Font
-License) from npm; the fonts themselves are not part of this repository:
-
-```
-npm install @fontsource/orbitron @fontsource/cinzel @fontsource/im-fell-english-sc
-python tools/make_skins.py node_modules/@fontsource
-```
-
 ## Releasing a version
 
 1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.

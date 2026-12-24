@@ -230,7 +230,7 @@ assets/                 logo, diagram, Windows icon, social preview image
 requirements.txt        Python packages
 docs/                   documentation
 tests/                  tests without hardware
-tools/make_skins.py     draws the supplied skins
+tools/cut_skin.py       makes a skin from two pictures
 SECURITY.md             how to report a vulnerability, known limits
 CHANGELOG.md            what changed in each version
 network.txt             created when pairing, never commit it
@@ -242,11 +242,12 @@ esp_on_fire.log         log of the last run, never commit it
 
 This project was made with the help of AI:
 
-- **Code, firmware, documentation, skins and the architecture diagram** were made with
+- **Code, firmware, documentation and the architecture diagram** were made with
   [Claude](https://claude.ai) by Anthropic, directed by a human who also tested
   on the real controller and board.
-- **The logo** was created with [ChatGPT](https://chatgpt.com) by OpenAI. The Windows
-  icon and the social preview image were derived from it with Claude.
+- **The logo and the artwork of the skins** were created with [ChatGPT](https://chatgpt.com) by
+  OpenAI. The Windows icon, the social preview image and the single parts of the skins were
+  derived from them with Claude.
 
 What has been tested on real hardware and what has not is listed under
 [Status and limitations](#status-and-limitations).
