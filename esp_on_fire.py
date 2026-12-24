@@ -14,16 +14,19 @@ Session flow and packet formats follow the former Linux driver ozwpan and
 ozproto from https://github.com/satyrnidae/shieldd.
 """
 import argparse
+import math
 import os
 import platform
 import secrets
 import signal
+import string
 import struct
 import sys
 import time
 from collections import deque
+from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 ETHERTYPE = b"\x89\x2e"
 ACK, ISOC, MORE, ACK_REQUESTED, VERSION = 0x10, 0x20, 0x40, 0x80, 0x04
@@ -31,28 +34,50 @@ CONNECT_REQ, CONNECT_RSP, DISCONNECT, APP_DATA = 0x06, 0x07, 0x08, 0x31
 USB = 1
 GET_REPORT = [struct.pack("<BBHH", 0xA1, 1, 0x0100 | n, 0) for n in (1, 2)]
 
-NETWORK_FILE = "network.txt"
-LOG_FILE = "esp_on_fire.log"
+FOLDER = Path(__file__).resolve().parent         # independent of where the program is started from
+NETWORK_FILE = FOLDER / "network.txt"
+LOG_FILE = FOLDER / "esp_on_fire.log"
+MAX_PAYLOAD = 1600                               # largest payload of a USB frame
+MAX_WAITING = 2000                               # frames, about half a minute of input
 FIRMWARE = b"esp_on_fire 2 "         # name and USB interface version the firmware must report
+FIRMWARE_VERSION = "0.1.1"           # version of bin/esp_on_fire.bin that belongs to this program
 
 
 # ---------- ESP32-C6 on the USB port ----------
-def read_network():
+def printable(data):
+    """Text from the board without control characters, which a terminal might act on."""
+    return "".join(chr(c) if 32 <= c < 127 else "?" for c in data[:200])
+
+
+def create_network():
+    # 02 marks a locally administered address, so it cannot clash with real hardware
+    bssid = bytes([0x02]) + secrets.token_bytes(5)
+    passphrase = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
+    # "x" never overwrites an existing file; 0o600 keeps other users out where the system supports it
+    with open(NETWORK_FILE, "x", encoding="ascii", opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
+        f.write(f"DIRECT-FC-Gamepad\n{passphrase}\n{bssid.hex(':')}\n")
+    print(f"Created {NETWORK_FILE}. Keep this file, the controller only connects with it.")
+
+
+def read_network(pair):
     """Return SSID, passphrase and BSSID. The controller remembers all three."""
-    if not os.path.exists(NETWORK_FILE):
-        # 02 marks a locally administered address, so it cannot clash with real hardware
-        bssid = bytes([0x02]) + secrets.token_bytes(5)
-        with open(NETWORK_FILE, "w", encoding="ascii") as f:
-            f.write(f"DIRECT-FC-Gamepad\n{secrets.token_hex(6)}\n{bssid.hex(':')}\n")
-        print(f"Created {NETWORK_FILE}. The controller has to be paired once with --pair.")
     try:
+        if not NETWORK_FILE.exists():
+            if not pair:
+                # A new file would be useless without pairing and easily mistaken for the right one
+                sys.exit(f"There is no {NETWORK_FILE.name} in {FOLDER}.\n"
+                         "If your controller is already paired, copy the file from the folder you used before.\n"
+                         "Otherwise pair it now: py esp_on_fire.py --test --pair")
+            create_network()
         with open(NETWORK_FILE, encoding="ascii") as f:
-            ssid, passphrase, bssid = f.read().split()
+            ssid, passphrase, bssid = f.read(1000).split()
         bssid = bytes.fromhex(bssid.replace(":", ""))
         if len(bssid) != 6 or bssid[0] & 1 or not 8 <= len(passphrase) <= 63 or len(ssid) > 32:
             raise ValueError
     except ValueError:
-        sys.exit(f"{NETWORK_FILE} is invalid. It needs SSID, passphrase and BSSID on one line each.")
+        sys.exit(f"{NETWORK_FILE.name} is invalid. It needs SSID, passphrase and BSSID on one line each.")
+    except OSError as e:
+        sys.exit(f"Cannot use {NETWORK_FILE.name}: {e.strerror}")
     return ssid.encode(), passphrase.encode(), bssid
 
 
@@ -68,11 +93,11 @@ def checksum(data):
 class EspLink:
     """Exchanges Ethernet frames with the controller through the ESP32-C6."""
 
-    def __init__(self, port, network, report, external_antenna=True, channel=6, pair=False):
+    def __init__(self, port, network, report, external_antenna=True, channel=6):
         import serial
         self.name = port
         self.text = f"ESP32-C6 on {port}"
-        self.report, self.pair, self.pair_sent = report, pair, False
+        self.report, self.network_on, self.version_checked = report, False, False
         self.buffer, self.last_error, self.frames = bytearray(), "", deque()
         ssid, passphrase, bssid = network
         self.config = (bytes([external_antenna, channel]) + bssid + bytes([len(ssid)]) + ssid
@@ -83,6 +108,9 @@ class EspLink:
         self.serial.port = port
         self.serial.open()
         try:
+            # A network left over from a crash may have other settings. The board may also still
+            # hold old data for us, so ignore everything until it confirms that the network is off.
+            self._write(b"S")
             deadline = time.monotonic() + 4
             while not self.ready:
                 self._poll()
@@ -94,6 +122,8 @@ class EspLink:
             raise
 
     def _write(self, kind, payload=b""):
+        if len(payload) > MAX_PAYLOAD:
+            raise OSError("frame too long")
         body = kind + struct.pack("<H", len(payload)) + payload
         self.serial.write(b"\xa5\x5a" + body + checksum(body))
 
@@ -120,7 +150,7 @@ class EspLink:
             if len(b) < 5:
                 return
             n = b[3] | b[4] << 8
-            if n > 1600:
+            if n > MAX_PAYLOAD:
                 del b[:2]
                 continue
             if len(b) < n + 7:
@@ -131,24 +161,49 @@ class EspLink:
             kind, payload = b[2], bytes(b[5:5 + n])
             del b[:n + 7]
             self.heard = now
+            if not self.ready and kind != ord("P"):
+                continue
             if kind == ord("R"):
+                if len(self.frames) >= MAX_WAITING:
+                    raise OSError("too many packets waiting")
                 self.frames.append(payload)
             elif kind == ord("L"):
-                self.report("[ESP] " + payload.decode("ascii", "replace"))
+                self.report("[ESP] " + printable(payload))
+            elif kind == ord("V"):
+                self._check_version(printable(payload))
             elif kind == ord("P"):
                 self._status(payload)
 
     def _status(self, payload):
         if not payload.startswith(FIRMWARE):
-            raise OSError(f"unsupported firmware ({payload.decode('ascii', 'replace')}). "
+            raise OSError(f"unsupported firmware ({printable(payload)}). "
                           "Please flash bin/esp_on_fire.bin.")
+        self.network_on = payload == FIRMWARE + b"on"
+        if self.network_on and not self.ready:  # left over from before
+            return
         self.ready = True
-        if payload.endswith(b" off"):           # just powered up or restarted
-            self.pair_sent = False
+        if not self.network_on:                 # just powered up or restarted
+            self._write(b"V")
             self._write(b"C", self.config)
-        elif self.pair and not self.pair_sent:
-            self.pair_sent = True
-            self._write(b"W")
+        elif not self.version_checked:          # firmware before 0.1.1 does not answer to V
+            self._check_version("")
+
+    def _check_version(self, version):
+        if self.version_checked:
+            return
+        self.version_checked = True
+        self.report(f"[ESP] Firmware {version or 'older than 0.1.1'}")
+        try:
+            outdated = [int(n) for n in version.split(".")] < [int(n) for n in FIRMWARE_VERSION.split(".")]
+        except ValueError:
+            outdated = True
+        if outdated:
+            self.report(f"The firmware on the board is outdated, this program comes with {FIRMWARE_VERSION}. "
+                        "To update it, quit and run:\n"
+                        "  py -m esptool --chip esp32c6 write_flash 0x0 bin/esp_on_fire.bin")
+
+    def open_pairing(self):
+        self._write(b"W")
 
     def read(self):
         self._poll()
@@ -165,7 +220,10 @@ class EspLink:
     def close(self):
         try:
             self._write(b"S")
-            self.serial.flush()
+            # Not flush(): on Windows it waits forever if the board hangs
+            deadline = time.monotonic() + 0.3
+            while self.serial.out_waiting and time.monotonic() < deadline:
+                time.sleep(0.01)
         except OSError:
             pass
         try:
@@ -195,13 +253,13 @@ class Host:
         self.last_session = self.last_session % 255 + 1
         self.session, self.active = self.last_session, True
         self.mode = request[0]
-        self.max_tx = request[25] * 16 or 760
+        self.max_tx = min(request[25] * 16 or 760, MAX_PAYLOAD - 14)
         self.trigger = self.last_rx = number
         self.tx_number = 0
         self.unacked, self.queue = deque(), deque()
         self.usb_tx = self.usb_rx = 0
         self.step, self.request_id, self.sent_at = 0, 0, 0.0
-        self.tries, self.done, self.done_at = 0, False, 0.0
+        self.tries, self.done, self.done_at, self.failed = 0, False, 0.0, []
         self.streaming, self.polling, self.poll_count = False, False, 0
         self.attempts += 1
         if self.attempts == 1:
@@ -209,6 +267,8 @@ class Host:
 
     # -- Sending
     def usb(self, kind, payload):
+        if len(self.queue) >= 32:               # the controller stopped asking, do not pile up requests
+            return
         self.queue.append(bytes([APP_DATA, 4 + len(payload), USB, self.usb_tx, kind, self.request_id]) + payload)
         self.usb_tx = self.usb_tx + 1 if self.usb_tx < 255 else 1
 
@@ -217,10 +277,10 @@ class Host:
             body = self.queue.popleft()
             while self.queue and 6 + len(body) + len(self.queue[0]) <= self.max_tx:
                 body += self.queue.popleft()
-            self.tx_number += 1
+            self.tx_number = self.tx_number + 1 & 0xFFFFFFFF
             self.unacked.append((self.tx_number, body))
         if not self.unacked:
-            self.tx_number += 1
+            self.tx_number = self.tx_number + 1 & 0xFFFFFFFF
             self.unacked.append((self.tx_number, b""))
         for i, (number, body) in enumerate(self.unacked):
             control = VERSION | ACK_REQUESTED | (MORE if i < len(self.unacked) - 1 else 0)
@@ -252,13 +312,18 @@ class Host:
         steps = self.steps()
         if self.step >= len(steps):
             self.done, self.done_at = True, now
-            self.report("Setup complete. Press some buttons.")
+            if self.failed:
+                self.report(f"Setup finished, but not everything worked: {', '.join(self.failed)}. "
+                            "If there is no input, press Home again or restart the program.")
+            else:
+                self.report("Setup complete. Press some buttons.")
             return
         if self.sent_at and now - self.sent_at < 2:
             return
         name, kind, payload = steps[self.step]
         if self.tries >= 3:
             self.report(f"  {name}: no reply, skipping")
+            self.failed.append(name)
             self.next_step()
             return self.set_up(now)
         self.tries += 1
@@ -315,7 +380,9 @@ class Host:
             elif not self.active:
                 continue
             elif kind == DISCONNECT:
+                self.active = False
                 self.on_input(None)
+                return
             elif kind == APP_DATA and not duplicate and size >= 3 and body[0] == USB:
                 sequence = body[1]
                 if sequence == 0 or (self.usb_rx - sequence) & 0x80:
@@ -353,7 +420,9 @@ class Host:
                 if len(d) > 2 and d[1] == 0:
                     self.on_input(d[2:])
             return
-        name = self.steps()[self.step][0]
+        name, request_kind, _ = self.steps()[self.step]
+        if kind != request_kind + 1:            # reply to something else
+            return
         extra = ""
         if kind == 2 and len(d) >= 6:                                   # descriptor
             status, body = d[5], d[6:]
@@ -365,6 +434,8 @@ class Host:
                 extra = " " + d[2:].hex()
         else:
             return
+        if status:
+            self.failed.append(name)
         self.report(f"  {name}: {'ok' if status == 0 else f'rejected (code {status})'}{extra}")
         self.next_step()
 
@@ -464,16 +535,51 @@ class XboxPad:
 
 
 # ---------- Main program ----------
+class OutputError(Exception):
+    pass
+
+
 class Log:
+    """Writes the log file. Problems with the file never stop the program."""
+    MAX_PACKETS, MAX_MESSAGES = 20000, 5000
+
     def __init__(self, path):
-        self.f, self.start, self.lines = open(path, "w", encoding="utf-8"), time.monotonic(), 0
+        self.f, self.start, self.packets, self.messages = None, time.monotonic(), 0, 0
+        try:
+            self.f = open(path, "w", encoding="utf-8")
+        except OSError as e:
+            print(f"No log file: {e.strerror}")
 
     def __call__(self, text):
-        if self.lines < 20000:
-            self.f.write(f"{time.monotonic() - self.start:9.4f} {text}\n")
-            self.lines += 1
-            if self.lines % 50 == 0:
-                self.f.flush()
+        """Log a message."""
+        if self.messages < self.MAX_MESSAGES:
+            self.messages += 1
+            self._write(text, flush=True)
+
+    def packet(self, text):
+        """Log packet contents; limited separately so that messages still fit in later."""
+        if self.packets < self.MAX_PACKETS:
+            self.packets += 1
+            self._write(text)
+            if self.packets == self.MAX_PACKETS:
+                self("# Packet limit reached, only messages from here on")
+
+    def _write(self, text, flush=False):
+        if self.f:
+            try:
+                self.f.write(f"{time.monotonic() - self.start:9.4f} {text}\n")
+                if flush:
+                    self.f.flush()
+            except OSError:
+                self.close()
+
+    def close(self):
+        f, self.f = self.f, None
+        try:
+            if f:
+                f.close()
+        except OSError:
+            pass
 
 
 def parse_arguments():
@@ -488,21 +594,31 @@ def parse_arguments():
     a.add_argument("--ignore-wake-press", action="store_true",
                    help="do not pass on the Home press that wakes the controller")
     a.add_argument("--duration", type=float, default=0, metavar="S", help="stop after S seconds")
-    return a.parse_args()
+    o = a.parse_args()
+    if not math.isfinite(o.duration) or o.duration < 0:
+        a.error("--duration needs a number of seconds")
+    return o
 
 
 def main():
     o = parse_arguments()
     try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    try:
         import serial  # noqa: F401
     except ImportError:
         sys.exit("pyserial is missing. Please run: py -m pip install pyserial")
-    network = read_network()
+    network = read_network(o.pair)
     log = Log(LOG_FILE)
     log(f"# ESP on Fire {__version__}, Python {platform.python_version()}, {platform.platform()}")
 
     def report(text):
-        print(text, flush=True)
+        try:
+            print(text, flush=True)
+        except OSError:                         # for example a closed pipe
+            pass
         log("# " + text)
 
     try:
@@ -521,33 +637,53 @@ def main():
         else:
             count["reports"] += 1
             if not state.update(r):
-                log("unknown report " + r.hex())
+                log.packet("unknown report " + r.hex())
                 if count["reports"] <= 3:
                     report("Unknown report: " + r.hex())
                 return
         p = state.pad()
-        output.send(wake_filter(p, time.monotonic()) if wake_filter else p)
+        try:
+            output.send(wake_filter(p, time.monotonic()) if wake_filter else p)
+        except Exception as e:                  # vgamepad raises various types if the driver has a problem
+            raise OutputError(e) from e
+
+    def find_ports():
+        """The one board to use. The credentials must not go to several devices."""
+        if o.port:
+            return [o.port]
+        try:
+            ports = esp_ports()
+        except OSError as e:
+            if "search" not in reported:
+                reported.add("search")
+                report(f"Cannot search for serial ports: {e}")
+            return []
+        if len(ports) > 1:
+            if "several" not in reported:
+                reported.add("several")
+                report(f"Found several ESP32 boards ({', '.join(ports)}). Please choose one, "
+                       f"for example with --port {ports[0]}")
+            return []
+        return ports
 
     host = Host(report, on_input)
     links, reported, blocked, link, peer, own = {}, set(), set(), None, None, None
     searched = hinted = last_packet = blocked_until = 0.0
-    start, silent = time.monotonic(), True
+    start, silent, pair, failed = time.monotonic(), True, o.pair, False
 
     def stop(*_):
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f"ESP on Fire {__version__}. Press Ctrl+C to quit. Log file: {LOG_FILE}")
+    print(f"ESP on Fire {__version__}. Press Ctrl+C to quit. Log file: {LOG_FILE.name}")
     try:
         while not o.duration or time.monotonic() - start < o.duration:
             now = time.monotonic()
             if link is None and now - searched > 3:
                 searched = now
-                for port in [o.port] if o.port else esp_ports():
-                    if port in links:
-                        continue
+                for port in find_ports() if not links else []:
                     try:
-                        links[port] = EspLink(port, network, report, not o.internal_antenna, o.channel, o.pair)
+                        links[port] = EspLink(port, network, report, not o.internal_antenna, o.channel)
                         log(f"# opened: {port}")
                     except OSError as e:
                         if port not in reported:
@@ -566,6 +702,9 @@ def main():
             for l in list(links.values()):
                 try:
                     frame = l.read()
+                    if pair and l.network_on:
+                        pair = False            # once per start, even if the board restarts
+                        l.open_pairing()
                 except OSError as e:
                     report(f"Lost {l.text} ({e})")
                     l.close()
@@ -590,7 +729,7 @@ def main():
                     report(f"Found controller {peer.hex(':')} via {l.text}")
                 last_packet, silent = now, False
                 count["packets"] += 1
-                log("< " + frame[14:].hex())
+                log.packet("< " + frame[14:].hex())
                 session = host.last_session
                 host.receive(frame[14:])
                 if wake_filter and host.last_session != session:
@@ -599,7 +738,7 @@ def main():
                 host.poll_input(now)
                 for payload in host.out:
                     ok = link.send(peer + own + ETHERTYPE + payload)
-                    log(("> " if ok else "> FAILED ") + payload.hex())
+                    log.packet(("> " if ok else "> FAILED ") + payload.hex())
                     if not ok:
                         report("Sending failed: " + link.last_error)
                 host.out.clear()
@@ -608,6 +747,7 @@ def main():
                     blocked.add(l.name)
                     if blocked >= set(links):
                         blocked.clear()
+                    on_input(None)
                     link, peer, own, host.active, host.attempts = None, None, None, False, 0
                     blocked_until = now + 5
                     break
@@ -622,13 +762,21 @@ def main():
                 time.sleep(0.0005 if link else 0.005)
     except KeyboardInterrupt:
         pass
+    except OutputError as e:
+        failed = True
+        report(f"The virtual pad stopped working (is ViGEmBus still installed?): {e}")
     finally:
-        on_input(None)
+        # Each step on its own, so that the network goes down whatever happens before
+        try:
+            on_input(None)
+        except OutputError:
+            pass
         for l in links.values():
             l.close()
         report(f"Stopped: {count['packets']} packets, {count['reports']} input reports.")
-        log.f.close()
+        log.close()
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

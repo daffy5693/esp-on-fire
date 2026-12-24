@@ -4,13 +4,13 @@
 
 **In short:** you normally do not have to look anything up. If the file is missing,
 `py esp_on_fire.py --test --pair` creates it with new random values, and the
-controller adopts them during pairing. You only need to fill it in by hand if the
-controller is already paired with another access point of yours and should move
-without pairing again.
+controller adopts them during pairing. Without `--pair` no file is created. You only need
+to fill it in by hand if the controller is already paired with another access point of
+yours and should move without pairing again.
 
 ## Format
 
-Three lines of plain text, in the folder you start the program from:
+Three lines of plain text, in the same folder as `esp_on_fire.py`:
 
 ```
 DIRECT-FC-Example
@@ -91,7 +91,7 @@ device again, pair it there again.
   that pattern when in doubt.
 - **Passphrase**, random:
   ```
-  py -c "import secrets; print(secrets.token_hex(6))"
+  py -c "import secrets,string; print(''.join(secrets.choice(string.ascii_letters+string.digits) for _ in range(16)))"
   ```
 - **Address**, random and marked as locally administered:
   ```
@@ -101,6 +101,12 @@ device again, pair it there again.
   hex pair must be even, otherwise it is not a valid device address.
 
 Pair again after changing any of the three lines.
+
+### Renewing an older file
+
+Version 0.1.0 created passphrases with 12 characters (48 bits). They keep working. Newer
+versions create 16 characters (about 95 bits). To switch, rename `network.txt`, run
+`py esp_on_fire.py --test --pair` and pair again.
 
 ## Checking the address
 

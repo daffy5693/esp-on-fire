@@ -59,18 +59,28 @@ More detail in `docs`:
 **Software on the Windows PC**
 
 - Python 3 (developed with 3.12)
-- [ViGEmBus](https://github.com/nefarius/ViGEmBus) for the virtual Xbox pad
-- the Python packages:
+- [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0) for the
+  virtual Xbox pad. **Install it first and use this version.** Older installers contain an
+  updater that contacts a domain the author no longer controls. If an older version is
+  installed, run the 1.22.0 setup; its author notes that you may have to run it twice.
+- the Python packages, after ViGEmBus:
 
 ```
-py -m pip install -r requirements.txt esptool
+py -m pip install -r requirements.txt esptool==5.7.0
 ```
+
+vgamepad starts its own, older ViGEmBus installer if it finds none on the system. Cancel
+that installer if it appears.
+
+ViGEmBus is no longer maintained by its author. It works, but will not receive security
+fixes. `--test` runs without it.
 
 ## Setup
 
 ### 1. Flash the firmware
 
-This erases whatever is on the board.
+This replaces the firmware on the board. It does not reliably erase everything else that
+was stored there.
 
 ```
 py -m esptool --chip esp32c6 write_flash 0x0 bin/esp_on_fire.bin
@@ -87,10 +97,10 @@ py esp_on_fire.py --test --pair
 
 Wait for "Pairing is open", then hold the Home button on the controller for about
 10 seconds. It worked if "Pairing successful" and "Setup complete" appear and
-LED 1 on the controller stays lit. The pairing window closes after a while; just run
-the command again if you missed it.
+LED 1 on the controller lights up briefly. The pairing window closes after 2 minutes or after the
+first attempt. It opens only once per start; run the command again if you missed it.
 
-The first start creates `network.txt` with three lines: network name, random
+The first start with `--pair` creates `network.txt` with three lines: network name, random
 passphrase and receiver address. **The controller remembers all three.** So:
 
 - Keep the file. Without it you have to pair again.
@@ -127,7 +137,7 @@ up and the program reconnects.
 |---|---|
 | `--test` | print the input, do not create an Xbox pad |
 | `--pair` | pair the controller |
-| `--port COMx` | use this serial port instead of searching for the board |
+| `--port COMx` | use this serial port; required if several ESP32 boards are connected |
 | `--channel 1-11` | Wi-Fi channel, default 6 |
 | `--internal-antenna` | use the built-in instead of the external antenna (XIAO ESP32-C6 only) |
 | `--ignore-wake-press` | do not pass the Home press that wakes the controller to Windows |
@@ -169,13 +179,14 @@ versions. See the [changelog](CHANGELOG.md).
 ```
 bin/esp_on_fire.bin     ready-made firmware, complete image for address 0x0
 bin/THIRD-PARTY-NOTICES.txt  licenses of the third-party code in the image
-firmware/               firmware source (ESP-IDF 5.5.1)
+firmware/               firmware source (ESP-IDF 5.5.7)
 esp_on_fire.py          Windows program: protocol and Xbox pad
 start.bat               start by double-click
 create_shortcut.bat     puts a shortcut with the logo on the desktop
 assets/                 logo, diagram, Windows icon, social preview image
 requirements.txt        Python packages
 docs/                   documentation
+SECURITY.md             how to report a vulnerability, known limits
 CHANGELOG.md            what changed in each version
 network.txt             created on first start, never commit it
 esp_on_fire.log         log of the last run, never commit it
