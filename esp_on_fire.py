@@ -9,11 +9,13 @@ up in Windows as an Xbox 360 pad.
   py esp_on_fire.py --test --pair    pair the controller, print its input
   py esp_on_fire.py --test           print the input only
   py esp_on_fire.py                  act as an Xbox pad (ViGEmBus, vgamepad)
+  py esp_on_fire.py --tray           the same with an icon next to the clock (tray.py)
 
 Session flow and packet formats follow the former Linux driver ozwpan and
 ozproto from https://github.com/satyrnidae/shieldd.
 """
 import argparse
+import importlib.util
 import math
 import os
 import platform
@@ -26,7 +28,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 ETHERTYPE = b"\x89\x2e"
 ACK, ISOC, MORE, ACK_REQUESTED, VERSION = 0x10, 0x20, 0x40, 0x80, 0x04
@@ -582,9 +584,24 @@ class Log:
             pass
 
 
+class Control:
+    """Connects the main loop with whoever started it: the console or the tray icon."""
+
+    def __init__(self, pair=False):
+        self.pair, self.stop = pair, False      # requests to the main loop, may be set at any time
+
+    def event(self, kind, value):
+        """kind is "board" or "controller", value whether it is connected."""
+
+    def tick(self):
+        """Called in every round of the main loop."""
+
+
 def parse_arguments():
     a = argparse.ArgumentParser(description="Use the Amazon Fire TV Game Controller (2nd gen) on a PC")
     a.add_argument("--version", action="version", version=f"ESP on Fire {__version__}")
+    a.add_argument("--tray", action="store_true", help="run with an icon next to the clock and a controller window")
+    a.add_argument("--demo", action="store_true", help="show the controller window with simulated input, no hardware needed")
     a.add_argument("--test", action="store_true", help="print the input instead of creating an Xbox pad")
     a.add_argument("--pair", action="store_true", help="pair the controller (WPS push button)")
     a.add_argument("--port", metavar="COMx", help="serial port of the ESP32-C6, found automatically by default")
@@ -600,34 +617,8 @@ def parse_arguments():
     return o
 
 
-def main():
-    o = parse_arguments()
-    try:
-        sys.stdout.reconfigure(errors="replace")
-    except (AttributeError, ValueError):
-        pass
-    try:
-        import serial  # noqa: F401
-    except ImportError:
-        sys.exit("pyserial is missing. Please run: py -m pip install pyserial")
-    network = read_network(o.pair)
-    log = Log(LOG_FILE)
-    log(f"# ESP on Fire {__version__}, Python {platform.python_version()}, {platform.platform()}")
-
-    def report(text):
-        try:
-            print(text, flush=True)
-        except OSError:                         # for example a closed pipe
-            pass
-        log("# " + text)
-
-    try:
-        output = Printer() if o.test else XboxPad()
-    except ImportError:
-        sys.exit("vgamepad is missing. Please run: py -m pip install vgamepad")
-    except Exception as e:
-        sys.exit(f"Could not create the virtual pad (is ViGEmBus installed?): {e}")
-
+def run(o, network, output, log, report, control):
+    """Connect to board and controller until stopped. Returns False if the output failed."""
     state, count = InputState(), {"packets": 0, "reports": 0}
     wake_filter = WakePressFilter() if o.ignore_wake_press else None
 
@@ -669,22 +660,19 @@ def main():
     host = Host(report, on_input)
     links, reported, blocked, link, peer, own = {}, set(), set(), None, None, None
     searched = hinted = last_packet = blocked_until = 0.0
-    start, silent, pair, failed = time.monotonic(), True, o.pair, False
+    start, silent, failed = time.monotonic(), True, False
 
-    def stop(*_):
-        raise KeyboardInterrupt
-
-    signal.signal(signal.SIGTERM, stop)
-    print(f"ESP on Fire {__version__}. Press Ctrl+C to quit. Log file: {LOG_FILE.name}")
     try:
-        while not o.duration or time.monotonic() - start < o.duration:
+        while not control.stop and (not o.duration or time.monotonic() - start < o.duration):
             now = time.monotonic()
+            control.tick()
             if link is None and now - searched > 3:
                 searched = now
                 for port in find_ports() if not links else []:
                     try:
                         links[port] = EspLink(port, network, report, not o.internal_antenna, o.channel)
                         log(f"# opened: {port}")
+                        control.event("board", True)
                     except OSError as e:
                         if port not in reported:
                             reported.add(port)
@@ -702,17 +690,19 @@ def main():
             for l in list(links.values()):
                 try:
                     frame = l.read()
-                    if pair and l.network_on:
-                        pair = False            # once per start, even if the board restarts
+                    if control.pair and l.network_on:
+                        control.pair = False    # once per request, even if the board restarts
                         l.open_pairing()
                 except OSError as e:
                     report(f"Lost {l.text} ({e})")
                     l.close()
                     links.pop(l.name, None)
+                    control.event("board", False)
                     if link is l:
                         link, host.active = None, False
                         peer = own = None
                         on_input(None)
+                        control.event("controller", False)
                     continue
                 if not frame or frame[12:14] != ETHERTYPE or frame[6:12] == own or link not in (None, l):
                     continue
@@ -727,6 +717,7 @@ def main():
                     if wake_filter:
                         wake_filter.connected(now)
                     report(f"Found controller {peer.hex(':')} via {l.text}")
+                    control.event("controller", True)
                 last_packet, silent = now, False
                 count["packets"] += 1
                 log.packet("< " + frame[14:].hex())
@@ -748,6 +739,7 @@ def main():
                     if blocked >= set(links):
                         blocked.clear()
                     on_input(None)
+                    control.event("controller", False)
                     link, peer, own, host.active, host.attempts = None, None, None, False, 0
                     blocked_until = now + 5
                     break
@@ -756,6 +748,7 @@ def main():
             if link and not silent and now - last_packet > 4:
                 silent = True
                 on_input(None)
+                control.event("controller", False)
                 report("Controller is asleep or disconnected. Press Home to wake it up.")
                 link, peer, own = None, None, None
             if not busy:
@@ -774,9 +767,56 @@ def main():
         for l in links.values():
             l.close()
         report(f"Stopped: {count['packets']} packets, {count['reports']} input reports.")
-        log.close()
-    return 1 if failed else 0
+        control.event("board", False)
+    return not failed
 
+
+def load_tray():
+    """Load tray.py from this folder; start.bat removes the folder from the module search path."""
+    spec = importlib.util.spec_from_file_location("esp_on_fire_tray", FOLDER / "tray.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def main():
+    o = parse_arguments()
+    if o.tray or o.demo:
+        return load_tray().main(sys.modules[__name__], o)
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    try:
+        import serial  # noqa: F401
+    except ImportError:
+        sys.exit("pyserial is missing. Please run: py -m pip install pyserial")
+    network = read_network(o.pair)
+    log = Log(LOG_FILE)
+    log(f"# ESP on Fire {__version__}, Python {platform.python_version()}, {platform.platform()}")
+
+    def report(text):
+        try:
+            print(text, flush=True)
+        except OSError:                         # for example a closed pipe
+            pass
+        log("# " + text)
+
+    try:
+        output = Printer() if o.test else XboxPad()
+    except ImportError:
+        sys.exit("vgamepad is missing. Please run: py -m pip install vgamepad")
+    except Exception as e:
+        sys.exit(f"Could not create the virtual pad (is ViGEmBus installed?): {e}")
+
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)
+    print(f"ESP on Fire {__version__}. Press Ctrl+C to quit. Log file: {LOG_FILE.name}")
+    ok = run(o, network, output, log, report, Control(o.pair))
+    log.close()
+    return 0 if ok else 1
 
 if __name__ == "__main__":
     sys.exit(main())
