@@ -14,12 +14,49 @@ idf.py build
 idf.py -p PORT flash
 ```
 
-To create a single file like `bin/esp_on_fire.bin`:
+To create a single file like `bin/esp_on_fire.bin`, which ends up in `firmware/build`:
 
 ```
-cd build
-python -m esptool --chip esp32c6 merge_bin -o ../../bin/esp_on_fire.bin --flash_mode dio --flash_freq 80m --flash_size 4MB 0x0 bootloader/bootloader.bin 0x8000 partition_table/partition-table.bin 0x10000 esp_on_fire.bin
+idf.py merge-bin -o esp_on_fire_full.bin
 ```
+
+You can flash your own build instead of the ready-made file:
+
+```
+py -m esptool --chip esp32c6 write_flash 0x0 firmware/build/esp_on_fire_full.bin
+```
+
+## Verifying the ready-made firmware
+
+You do not have to trust `bin/esp_on_fire.bin`. The build is reproducible: the same source
+code and the same ESP-IDF version give exactly the same file.
+
+**Look at the automatic check.** GitHub rebuilds the firmware for every change and compares
+it with the file in the repository. The results are public under
+[Actions > Verify firmware](https://github.com/daffy5693/esp-on-fire/actions/workflows/firmware.yml).
+
+**Or check it yourself.** With [Docker](https://www.docker.com) you do not need to install
+ESP-IDF. In the project folder (Linux, macOS or PowerShell):
+
+```
+docker run --rm -v "${PWD}:/project" -w /project/firmware espressif/idf:v5.5.7 bash -c "idf.py set-target esp32c6 && idf.py build && idf.py merge-bin -o verify.bin"
+```
+
+Then compare the two files. On Windows (PowerShell), both hashes must be the same:
+
+```
+Get-FileHash bin/esp_on_fire.bin, firmware/build/verify.bin
+```
+
+On Linux or macOS, no output means they are identical:
+
+```
+cmp bin/esp_on_fire.bin firmware/build/verify.bin
+```
+
+If they differ, check the ESP-IDF version first and that you use the source code of the same
+release. The comparison covers this project's code and ESP-IDF. The Wi-Fi libraries that are
+part of ESP-IDF are supplied by Espressif in compiled form only.
 
 ### Important settings in `sdkconfig.defaults`
 
@@ -57,8 +94,8 @@ If you change the USB frames, adapt both sides and increase the version in `INTE
 1. Update `__version__` in `esp_on_fire.py` and add an entry to `CHANGELOG.md`.
 2. If the firmware changed, set `PROJECT_VER` in `firmware/CMakeLists.txt` and
    `FIRMWARE_VERSION` in `esp_on_fire.py` to the new version. Rebuild
-   `bin/esp_on_fire.bin` and say in the changelog that it has to be flashed again. Build it
-   twice in clean folders and compare the results. Update `bin/THIRD-PARTY-NOTICES.txt` if
+   `bin/esp_on_fire.bin` and say in the changelog that it has to be flashed again. The
+   "Verify firmware" check must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
    the ESP-IDF version changed. Check the
    [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
 3. Test with a real controller, then merge.
