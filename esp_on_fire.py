@@ -107,7 +107,9 @@ class EspLink:
         self.serial.port = port
         self.serial.open()
         try:
-            self._write(b"S")                   # a network left over from a crash may have other settings
+            # A network left over from a crash may have other settings. The board may also still
+            # hold old data for us, so ignore everything until it confirms that the network is off.
+            self._write(b"S")
             deadline = time.monotonic() + 4
             while not self.ready:
                 self._poll()
@@ -158,6 +160,8 @@ class EspLink:
             kind, payload = b[2], bytes(b[5:5 + n])
             del b[:n + 7]
             self.heard = now
+            if not self.ready and kind != ord("P"):
+                continue
             if kind == ord("R"):
                 if len(self.frames) >= MAX_WAITING:
                     raise OSError("too many packets waiting")
@@ -171,8 +175,10 @@ class EspLink:
         if not payload.startswith(FIRMWARE):
             raise OSError(f"unsupported firmware ({printable(payload)}). "
                           "Please flash bin/esp_on_fire.bin.")
-        self.ready = True
         self.network_on = payload == FIRMWARE + b"on"
+        if self.network_on and not self.ready:  # left over from before
+            return
+        self.ready = True
         if not self.network_on:                 # just powered up or restarted
             self._write(b"C", self.config)
 

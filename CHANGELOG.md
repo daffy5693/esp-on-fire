@@ -19,6 +19,7 @@ Program:
 - "Setup complete" only appears if every step worked
 - Text from the board is shown without control characters
 - `network.txt` and the log are always next to the program; the log keeps later messages
+- Old data from an interrupted run is ignored when connecting
 - Limits for waiting packets; a disconnect ends the session
 
 Firmware:
