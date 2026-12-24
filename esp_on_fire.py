@@ -55,13 +55,18 @@ def create_network():
     # "x" never overwrites an existing file; 0o600 keeps other users out where the system supports it
     with open(NETWORK_FILE, "x", encoding="ascii", opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
         f.write(f"DIRECT-FC-Gamepad\n{passphrase}\n{bssid.hex(':')}\n")
-    print(f"Created {NETWORK_FILE.name}. The controller has to be paired once with --pair.")
+    print(f"Created {NETWORK_FILE}. Keep this file, the controller only connects with it.")
 
 
-def read_network():
+def read_network(pair):
     """Return SSID, passphrase and BSSID. The controller remembers all three."""
     try:
         if not NETWORK_FILE.exists():
+            if not pair:
+                # A new file would be useless without pairing and easily mistaken for the right one
+                sys.exit(f"There is no {NETWORK_FILE.name} in {FOLDER}.\n"
+                         "If your controller is already paired, copy the file from the folder you used before.\n"
+                         "Otherwise pair it now: py esp_on_fire.py --test --pair")
             create_network()
         with open(NETWORK_FILE, encoding="ascii") as f:
             ssid, passphrase, bssid = f.read(1000).split()
@@ -579,7 +584,7 @@ def main():
         import serial  # noqa: F401
     except ImportError:
         sys.exit("pyserial is missing. Please run: py -m pip install pyserial")
-    network = read_network()
+    network = read_network(o.pair)
     log = Log(LOG_FILE)
     log(f"# ESP on Fire {__version__}, Python {platform.python_version()}, {platform.platform()}")
 

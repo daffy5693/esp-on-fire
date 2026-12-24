@@ -36,7 +36,8 @@ The four LEDs on the controller:
 | `Waiting for the controller` does not go away, LED on the board is off | The controller is not on the network. Press Home **briefly** and check the batteries. If that does not help, pair again. |
 | LED on the board is on, but no input | Look at `esp_on_fire.log`: lines with `<` come from the controller, lines with `>` from the PC. |
 | the controller was used with a Fire TV device | It has probably stored another network. Pair again with `--pair`. |
-| `network.txt` was lost | The program creates a new one. Pair again with `--pair`. |
+| `There is no network.txt` | Copy the file from the folder you used before, for example after unpacking a new version. If it is lost, pair again with `--pair`. |
+| network is up, but the controller never joins | `network.txt` may be from an earlier pairing. Only the file from the latest pairing works. Compare the `address` in the output with the third line of your other copies. |
 | `Pairing timed out` | Run the command again and hold Home for about 10 seconds, close to the board. |
 | `two devices tried to pair at the same time` | Another device nearby is using WPS. Wait a moment and try again. |
 | it connects only sometimes | Two receivers may be using the same `network.txt`. Switch one off. |

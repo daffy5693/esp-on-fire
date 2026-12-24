@@ -4,9 +4,9 @@
 
 **In short:** you normally do not have to look anything up. If the file is missing,
 `py esp_on_fire.py --test --pair` creates it with new random values, and the
-controller adopts them during pairing. You only need to fill it in by hand if the
-controller is already paired with another access point of yours and should move
-without pairing again.
+controller adopts them during pairing. Without `--pair` no file is created. You only need
+to fill it in by hand if the controller is already paired with another access point of
+yours and should move without pairing again.
 
 ## Format
 

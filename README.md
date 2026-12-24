@@ -100,7 +100,7 @@ Wait for "Pairing is open", then hold the Home button on the controller for abou
 LED 1 on the controller stays lit. The pairing window closes after 2 minutes or after the
 first attempt. It opens only once per start; run the command again if you missed it.
 
-The first start creates `network.txt` with three lines: network name, random
+The first start with `--pair` creates `network.txt` with three lines: network name, random
 passphrase and receiver address. **The controller remembers all three.** So:
 
 - Keep the file. Without it you have to pair again.

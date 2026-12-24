@@ -13,6 +13,7 @@ Program:
 - The credentials go to one board only. With several ESP32 boards, choose one with `--port`
 - `--pair` opens pairing once per start, even if the board restarts
 - New passphrases are stronger (16 characters)
+- `network.txt` is only created with `--pair`, not by accident in a new folder
 - If the virtual pad fails, the network is switched off and the program ends cleanly
 - Clear messages instead of crashes for problems with files, ports and output
 - "Setup complete" only appears if every step worked
