@@ -25,7 +25,7 @@ project replaces both.
 </p>
 
 <p align="center">
-  <img src="assets/skins.png" alt="The controller window with the skins Cyberpunk Neon, Steampunk Gold and Mystery Dark; pressed buttons light up" width="100%">
+  <img src="assets/skins.png" alt="The controller window with the skins Neutral, Cyberpunk Neon, Steampunk Gold and Mystery Dark; pressed buttons light up" width="100%">
 </p>
 
 ## Contents
@@ -245,7 +245,7 @@ This project was made with the help of AI:
 - **Code, firmware, documentation and the architecture diagram** were made with
   [Claude](https://claude.ai) by Anthropic, directed by a human who also tested
   on the real controller and board.
-- **The logo and the artwork of the skins** were created with [ChatGPT](https://chatgpt.com) by
+- **The logo and the artwork of the skins** (except Neutral) were created with [ChatGPT](https://chatgpt.com) by
   OpenAI. The Windows icon, the social preview image and the single parts of the skins were
   derived from them with Claude.
 

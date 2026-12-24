@@ -11,7 +11,7 @@ Icon next to the clock and a window that shows the controller. The firmware is u
 - `start.bat` without options now runs in the background with an icon that shows the state.
   Its menu offers pairing, starting with Windows, the log and quitting
 - Controller window: pressed buttons light up, sticks and triggers move
-- Skins: Cyberpunk Neon, Steampunk Gold, Mystery Dark, or [your own](docs/skins.md)
+- Skins: Neutral (default), Cyberpunk Neon, Steampunk Gold, Mystery Dark, or [your own](docs/skins.md)
 - With the icon, the Xbox pad only exists while the controller is connected
 - New options `--tray` and `--demo`. The terminal version and its options work as before
 - Tests on Windows for every change

@@ -87,6 +87,7 @@ def main():
     p.add_argument("--right-pressed", type=int, nargs=2, metavar=("X", "Y"), help="the same in the pressed picture")
     p.add_argument("--radius", type=int, default=66, help="radius of the movable part of a stick")
     p.add_argument("--radius-pressed", type=int, default=70)
+    p.add_argument("--well", type=color, help="color below the sticks, by default a dark one taken from the picture")
     p.add_argument("--travel", type=int, default=14)
     o = p.parse_args()
     normal, pressed = (Image.open(f).convert("RGB") for f in (o.normal, o.pressed))
@@ -100,6 +101,9 @@ def main():
         ring = ImageChops.subtract(circle(center, o.radius + 9, .1), circle(center, o.radius + 4, .1))
         edge = ImageStat.Stat(normal, ring).mean
         edge = [v * min(1, 24 / max(1, sum(edge) / 3)) for v in edge]   # the hue of the surrounding, but always dark
+        if o.well:
+            base.paste(o.well, mask=circle(center, o.radius + 1, .1))
+            continue
         for radius, light in ((o.radius + 4, 1), (o.radius - 10, .8), (o.radius - 26, .6)):
             base.paste(tuple(int(v * light) for v in edge), mask=circle(center, radius, 2 if light == 1 else 9))
     base.putalpha(without_slots(Image.new("L", SIZE, 255)))

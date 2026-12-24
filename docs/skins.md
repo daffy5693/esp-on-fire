@@ -96,5 +96,6 @@ window says so and keeps the previous skin.
 
 ## The supplied skins
 
+*Neutral* is the default and made from the template itself.
 The artwork of *Cyberpunk Neon*, *Steampunk Gold* and *Mystery Dark* was created with ChatGPT
 from the template and cut out with [`tools/cut_skin.py`](../tools/cut_skin.py).

@@ -74,7 +74,7 @@ class PadOutputTest(unittest.TestCase):
 
 class SkinTest(unittest.TestCase):
     def test_supplied_skins(self):
-        self.assertEqual(set(tray.skin_names().values()), {"Cyberpunk Neon", "Steampunk Gold", "Mystery Dark"})
+        self.assertEqual(set(tray.skin_names().values()), {"Neutral", "Cyberpunk Neon", "Steampunk Gold", "Mystery Dark"})
         for folder in tray.skin_names():
             skin = tray.read_skin(tray.SKIN_FOLDER / folder)
             self.assertEqual(set(skin["buttons"]), set(tray.BUTTONS))

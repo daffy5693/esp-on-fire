@@ -22,7 +22,7 @@ from pathlib import Path
 FOLDER = Path(__file__).resolve().parent
 SKIN_FOLDER = FOLDER / "skins"
 SETTINGS_FILE = FOLDER / "settings.json"
-DEFAULT_SKIN = "cyberpunk-neon"
+DEFAULT_SKIN = "neutral"
 TITLE = "ESP on Fire"
 WINDOWS = os.name == "nt"
 BUTTONS = ("A", "B", "X", "Y", "LB", "RB", "LT", "RT", "UP", "DOWN", "LEFT", "RIGHT", "BACK", "START", "GUIDE")
