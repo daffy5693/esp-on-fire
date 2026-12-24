@@ -107,7 +107,7 @@ pad are not part of these checks and have to be tested by hand.
 2. If the firmware changed, set `PROJECT_VER` in `firmware/CMakeLists.txt` and
    `FIRMWARE_VERSION` in `esp_on_fire.py` to the new version. Rebuild
    `bin/esp_on_fire.bin` and say in the changelog that it has to be flashed again. The
-   "Verify firmware" check must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
+   "Verify firmware" check, which runs only when `firmware/` or the image changed, must pass. Update `bin/THIRD-PARTY-NOTICES.txt` if
    the ESP-IDF version changed. Check the
    [ESP-IDF advisories](https://github.com/espressif/esp-idf/security/advisories).
 3. The "Windows" check must pass. Test with a real controller, then merge.

@@ -1,10 +1,19 @@
 # Builds the firmware from source and checks that bin/esp_on_fire.bin is exactly the result.
+# Runs only if the source, the image or this file changed, or by hand under Actions.
 name: Verify firmware
 
 on:
   push:
     branches: [main]
+    paths:
+      - "firmware/**"
+      - "bin/esp_on_fire.bin"
+      - ".github/workflows/firmware.yml"
   pull_request:
+    paths:
+      - "firmware/**"
+      - "bin/esp_on_fire.bin"
+      - ".github/workflows/firmware.yml"
   workflow_dispatch:
 
 permissions:

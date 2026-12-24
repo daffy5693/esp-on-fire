@@ -1,10 +1,25 @@
 # Runs the tests and opens the tray icon, its menu and the window on Windows.
+# Runs only if something changed that the program uses, or by hand under Actions.
 name: Windows
 
 on:
   push:
     branches: [main]
+    paths:
+      - "**.py"
+      - "**.bat"
+      - "requirements.txt"
+      - "skins/**"
+      - "assets/*.ico"
+      - ".github/workflows/windows.yml"
   pull_request:
+    paths:
+      - "**.py"
+      - "**.bat"
+      - "requirements.txt"
+      - "skins/**"
+      - "assets/*.ico"
+      - ".github/workflows/windows.yml"
   workflow_dispatch:
 
 permissions:
